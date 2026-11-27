@@ -22,10 +22,10 @@ describe('UserServiceProvider', () => {
         expect($repo)->toBeInstanceOf(OrmUserRepository::class);
     });
 
-    test('resolves CreateUserUseCase as transient', function () {
-        $a = $this->app->make(CreateUserUseCase::class);
-        $b = $this->app->make(CreateUserUseCase::class);
-        expect($a)->toBeInstanceOf(CreateUserUseCase::class);
+    test('resolves CreateUserUserUseCase as transient', function () {
+        $a = $this->app->make(CreateUserUserUseCase::class);
+        $b = $this->app->make(CreateUserUserUseCase::class);
+        expect($a)->toBeInstanceOf(CreateUserUserUseCase::class);
         expect($a)->not->toBe($b);
     });
 
@@ -37,10 +37,10 @@ describe('UserServiceProvider', () => {
 
     test('resolves all usecases without error', function () {
         $usecases = [
-            CreateUserUseCase::class,
-            GetUserUseCase::class,
-            UpdateUserUseCase::class,
-            DeleteUserUseCase::class,
+            CreateUserUserUseCase::class,
+            GetUserUserUseCase::class,
+            UpdateUserUserUseCase::class,
+            DeleteUserUserUseCase::class,
         ];
         foreach ($usecases as $usecase) {
             expect(fn () => $this->app->make($usecase))->not->toThrow();

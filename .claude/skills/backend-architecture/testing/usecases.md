@@ -11,9 +11,9 @@ Every integration test starts by calling `usecase.execute(dto)`. Never call a se
 ## Pattern
 
 ```typescript
-describe('CreateUserUseCase', () => {
+describe('CreateUserUserUseCase', () => {
   test('creates a user and dispatches UserRegisteredEvent', async () => {
-    const dto = new CreateUserDto('jane@example.com', 'Jane', roleId);
+    const dto = new CreateUserUserDto('jane@example.com', 'Jane', roleId);
 
     const user = await createUserUseCase.execute(dto);
 
@@ -33,7 +33,7 @@ describe('CreateUserUseCase', () => {
 
   test('throws UserAlreadyExistsError when email is taken', async () => {
     await seedUser({ email: 'jane@example.com' });
-    const dto = new CreateUserDto('jane@example.com', 'Jane', roleId);
+    const dto = new CreateUserUserDto('jane@example.com', 'Jane', roleId);
 
     await expect(createUserUseCase.execute(dto)).rejects.toThrow(UserAlreadyExistsError);
   });
@@ -50,5 +50,5 @@ describe('CreateUserUseCase', () => {
 
 - Use real repositories with a test DB or in-memory equivalent
 - Use real services — do not mock them
-- Spy on event dispatch and job queuing (not mock — spy, so the real dispatch still runs)
+- Fake (or spy on) events and jobs only when the test asserts they were dispatched, and assert the arguments they received
 - Reset DB state between tests (transaction rollback or truncation)

@@ -6,45 +6,50 @@ The usecase is the entry point. Integration tests verify that a complete intent 
 
 Test the **intent**, not the implementation. Do not assert which internal methods were called; assert what changed in the system.
 
-## Default: Stub Delivery Mechanisms
+## Fake Only When Asserting Dispatch
 
-Integration tests default to stubbing events and jobs. The usecase and repositories are real, but listeners, subscribers, and background workers never execute. The test verifies dispatch happened — not what the downstream delivery mechanism does with it.
+Fake events and jobs only when the test needs to assert that the event/job was fired, and assert the arguments passed to the event/job class. If the test is not asserting dispatch, do not fake — let the real dispatch run.
 
 ```php
-describe('CreateUserUseCase', function () {
-    beforeEach(function () {
-        Event::fake();
-        Bus::fake();
-    });
+describe('CreateUserUserUseCase', function () {
+    test('creates user and dispatches UserRegisteredEvent with the user', function () {
+        Event::fake([UserRegisteredEvent::class]);
+        Bus::fake([SendWelcomeEmailUserJob::class]);
 
-    test('creates user and dispatches UserRegisteredEvent', function () {
-        $usecase = $this->app->make(CreateUserUseCase::class);
-        $dto = new CreateUserDto('jane@example.com', 'Jane', $roleId);
+        $usecase = $this->app->make(CreateUserUserUseCase::class);
+        $dto = new CreateUserUserDto('jane@example.com', 'Jane', $roleId);
 
         $user = $usecase->execute($dto);
 
         expect($user->email)->toBe('jane@example.com');
 
-        Event::assertDispatched(UserRegisteredEvent::class);
-        Bus::assertDispatched(SendWelcomeEmailUserJob::class);
+        Event::assertDispatched(UserRegisteredEvent::class, function ($event) use ($user) {
+            return $event->user->id === $user->id;
+        });
+
+        Bus::assertDispatched(SendWelcomeEmailUserJob::class, function ($job) use ($user) {
+            return $job->data['userId'] === $user->id;
+        });
+    });
+
+    test('creates a user without asserting dispatch', function () {
+        // No fakes — listeners and subscribers are free to run
+        $usecase = $this->app->make(CreateUserUserUseCase::class);
+        $user = $usecase->execute(new CreateUserUserDto('jane@example.com', 'Jane', $roleId));
+
+        expect($user->email)->toBe('jane@example.com');
     });
 });
 ```
 
-Delivery mechanisms (listeners, subscribers, jobs) are tested independently. See `testing/delivery-mechanisms.md`.
-
-## When Not to Stub
-
-Some tests need real listeners or subscribers to execute — subscriber integration tests, event→listener wiring, or end-to-end pipeline verification. In those cases, skip `Event::fake()` / `Bus::fake()` and use the full bootstrap.
-
-See `testing/test-bootstrap.md` and `testing/service-providers.md`.
+Fake narrowly (`Event::fake([Event::class])`, `Bus::fake([Job::class])`) so unrelated events and jobs still dispatch normally. Delivery mechanisms (listeners, subscribers, jobs) are tested independently — see `testing/delivery-mechanisms.md`.
 
 ## What to Assert
 
 - Return value of `usecase.execute(dto)`
 - Database state after execution (records created, updated, deleted)
-- Events dispatched (assert the event class and data, no listener fires)
-- Jobs queued (assert the job class and payload, no worker executes)
+- Events dispatched (only when asserted: class + payload passed to the event)
+- Jobs queued (only when asserted: class + payload passed to the job)
 
 ## Setup Pattern
 
@@ -62,8 +67,8 @@ assert events / jobs
 
 ## Rules
 
-- **Stub events and jobs by default** — `Event::fake()` + `Bus::fake()` in `beforeEach`. Only skip when testing the delivery pipeline itself
-- **Assert dispatch, not execution** — verify the event/job was dispatched with correct data. Do not verify what listeners or workers do with it (tested separately)
+- **Fake only to assert dispatch** — `Event::fake([...])` / `Bus::fake([...])` inside the test that asserts the event or job was fired, including its payload. No blanket fakes in `beforeEach`
+- **Assert dispatch, not execution** — verify the event/job was dispatched with the correct arguments. Do not verify what listeners or workers do with it (tested separately)
 - **Do not mock the usecase** — the usecase IS the entry point
 - **Do not mock internal services or repositories** — let the full flow run
 - Use a real DB (test DB, in-memory DB, or transactional fixture)

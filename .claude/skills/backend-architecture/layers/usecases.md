@@ -8,6 +8,7 @@ One usecase = one user intent. Receives a DTO, orchestrates services and reposit
 
 - Represents a single, named user action
 - Coordinates services, repositories, factories, and handlers to fulfil that action
+- Dispatches events and jobs at the source of truth
 - Translates domain results into return values for the delivery layer
 
 ## What a Usecase Does Not Do
@@ -15,7 +16,7 @@ One usecase = one user intent. Receives a DTO, orchestrates services and reposit
 - Does not contain raw SQL or database queries
 - Does not call other usecases
 - Does not call helpers directly (call a service that internally uses a service-helper)
-- Does not interact with delivery-layer concerns (HTTP, CLI, events)
+- Does not interact with delivery-layer concerns (HTTP, CLI, parsing)
 - Does not hold state between calls
 
 ## Signature
@@ -23,14 +24,14 @@ One usecase = one user intent. Receives a DTO, orchestrates services and reposit
 Single `execute(dto)` method:
 
 ```typescript
-class CreateUserUseCase {
+class CreateUserUserUseCase {
   constructor(
     private readonly userService: UserService,
     private readonly userRepository: UserRepository,
     private readonly userFactory: UserFactory,
   ) {}
 
-  async execute(dto: CreateUserDto): Promise<User> {
+  async execute(dto: CreateUserUserDto): Promise<User> {
     const existing = await this.userRepository.findByEmail(dto.email);
     if (existing) throw new UserAlreadyExistsError(dto.email);
 
@@ -49,24 +50,25 @@ class CreateUserUseCase {
 
 | Usecase | DTO |
 |---|---|
-| `GetUserUseCase` | `GetUserDto` |
-| `CreateUserUseCase` | `CreateUserDto` |
-| `CancelOrderUseCase` | `CancelOrderDto` |
-| `PublishPostUseCase` | `PublishPostDto` |
+| `GetUserUserUseCase` | `GetUserUserDto` |
+| `CreateUserUserUseCase` | `CreateUserUserDto` |
+| `CancelOrderOrderUseCase` | `CancelOrderOrderDto` |
+| `PublishPostPostUseCase` | `PublishPostPostDto` |
 
 ## May Call
 
 - Services (core, domain, service-helpers) — via DI
 - Repositories — via DI
 - Factories — via DI
-- Handlers — via `new VerbNounHandler(plainVar)`
+- Handlers — via `new {Module}{Action}Handler(plainVar)`
+- Events and jobs — dispatch via injected bus/queue (the usecase is the source of truth)
 
 ## DI Registration
 
 Always registered in the DI container. Injected into delivery mechanisms (controllers, commands, etc.):
 
 ```typescript
-container.bind(CreateUserUseCase).toSelf().inTransientScope();
+container.bind(CreateUserUserUseCase).toSelf().inTransientScope();
 ```
 
 ## Anti-patterns

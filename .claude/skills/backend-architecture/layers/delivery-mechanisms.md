@@ -18,7 +18,7 @@ All delivery mechanism classes follow `{Action}{Module}{Type}` — module name a
 |---|---|---|
 | Controller | HTTP request | `UserController.create(req, res)` |
 | Command | CLI invocation | `CreateUserUserCommand.handle(argv)` |
-| Job | Dispatched to a queue; picked up by a worker | `SendWelcomeEmailUserJob.handle(job)` |
+| Job | Dispatched to a queue; picked up by a worker | `SendWelcomeEmailUserJob.handle(usecase)` |
 | Listener | Synchronous domain event | `UserRegisteredListener.handle(event)` |
 | Subscriber | Event bus / message broker | `OrderEventsSubscriber.subscribe()` |
 
@@ -29,19 +29,19 @@ A Job is dispatched (by a usecase or service) and picked up asynchronously by a 
 Dispatching a job from a usecase:
 
 ```typescript
-// Inside CreateUserUseCase.execute(dto)
+// Inside CreateUserUserUseCase.execute(dto)
 await queue.dispatch(new SendWelcomeEmailUserJob({ userId: user.id }));
 ```
 
-The Job class itself (the worker side) is the delivery mechanism:
+The Job class itself (the worker side) is the delivery mechanism. The constructor holds only serializable payload; the worker injects dependencies into `handle`:
 
 ```typescript
 class SendWelcomeEmailUserJob {
-  constructor(private readonly sendWelcomeEmailUseCase: SendWelcomeEmailUseCase) {}
+  constructor(public readonly data: { userId: string }) {}
 
-  async handle(job: Job): Promise<void> {
-    const dto = new SendWelcomeEmailDto(job.data.userId);
-    await this.sendWelcomeEmailUseCase.execute(dto);
+  async handle(sendWelcomeEmailUseCase: SendWelcomeEmailUserUseCase): Promise<void> {
+    const dto = new SendWelcomeEmailUserDto(this.data.userId);
+    await sendWelcomeEmailUseCase.execute(dto);
   }
 }
 ```
@@ -50,7 +50,7 @@ class SendWelcomeEmailUserJob {
 
 1. Parse and validate raw input (HTTP body, CLI args, job payload, event data)
 2. Build a DTO from validated input
-3. Resolve the usecase from DI (via constructor injection)
+3. Resolve the usecase from DI — constructor injection for controllers and commands, method injection into `handle` for jobs
 4. Call `usecase.execute(dto)`
 5. Transform the result into the appropriate output format (HTTP response, exit code, ACK)
 
@@ -60,6 +60,7 @@ class SendWelcomeEmailUserJob {
 - Call services directly
 - Call helpers
 - Instantiate models
+- Dispatch jobs or events (call a usecase; it dispatches)
 - Contain business logic or conditional domain rules
 
 ## Skeletons
@@ -68,11 +69,11 @@ class SendWelcomeEmailUserJob {
 
 ```typescript
 class UserController {
-  constructor(private readonly createUserUseCase: CreateUserUseCase) {}
+  constructor(private readonly createUserUseCase: CreateUserUserUseCase) {}
 
   async create(req: Request, res: Response): Promise<void> {
     const validated = validateCreateUserBody(req.body); // throws on invalid
-    const dto = new CreateUserDto(validated.email, validated.name, validated.roleId);
+    const dto = new CreateUserUserDto(validated.email, validated.name, validated.roleId);
     const user = await this.createUserUseCase.execute(dto);
     res.status(201).json({ id: user.id });
   }
@@ -83,10 +84,10 @@ class UserController {
 
 ```typescript
 class CreateUserUserCommand {
-  constructor(private readonly createUserUseCase: CreateUserUseCase) {}
+  constructor(private readonly createUserUseCase: CreateUserUserUseCase) {}
 
   async handle(argv: ParsedArgs): Promise<void> {
-    const dto = new CreateUserDto(argv.email, argv.name, argv.roleId);
+    const dto = new CreateUserUserDto(argv.email, argv.name, argv.roleId);
     await this.createUserUseCase.execute(dto);
     console.log('User created.');
   }
@@ -97,11 +98,11 @@ class CreateUserUserCommand {
 
 ```typescript
 class SendWelcomeEmailUserJob {
-  constructor(private readonly sendWelcomeEmailUseCase: SendWelcomeEmailUseCase) {}
+  constructor(public readonly data: { userId: string }) {}
 
-  async handle(job: Job): Promise<void> {
-    const dto = new SendWelcomeEmailDto(job.data.userId);
-    await this.sendWelcomeEmailUseCase.execute(dto);
+  async handle(sendWelcomeEmailUseCase: SendWelcomeEmailUserUseCase): Promise<void> {
+    const dto = new SendWelcomeEmailUserDto(this.data.userId);
+    await sendWelcomeEmailUseCase.execute(dto);
   }
 }
 ```
@@ -112,7 +113,7 @@ See `layers/listeners.md` — the listener receives an event, builds a DTO, and 
 
 ### Subscriber (Event Bus)
 
-See `layers/subscribers.md` — the subscriber registers callbacks on the event bus, handling events inline or dispatching jobs for deferred work.
+See `layers/subscribers.md` — the subscriber registers callbacks on the event bus and calls a usecase; the usecase dispatches a job for deferred work.
 
 ## Anti-patterns
 
@@ -120,6 +121,7 @@ See `layers/subscribers.md` — the subscriber registers callbacks on the event 
 |---|---|
 | Controller calling a repository | Route through a usecase |
 | Controller calling a service directly | Route through a usecase |
+| Delivery mechanism dispatching a job or event | Move the dispatch into the usecase it calls |
 | Controller with `if/else` business logic | Move to usecase or service |
 | Controller calling multiple unrelated usecases | Each controller action should call one usecase |
 | Job with multiple usecases | One job = one usecase; split into separate jobs |

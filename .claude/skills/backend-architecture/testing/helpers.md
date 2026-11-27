@@ -1,44 +1,56 @@
 # Testing Helpers
 
-**Test type: Unit — always**
+**Test type: none — thin SDK wrapper**
 
-Helpers are the primary target for unit testing. They are stateless, pure wrappers with no injected dependencies, which makes them the ideal unit test subject.
+## Rule
 
-## Pattern
+A helper is a one-liner wrapper over a third-party SDK. It has no logic of its own, so there is nothing to unit test. The logic lives in the paired [service-helper](../layers/service-helpers.md) and is tested there with the helper mocked.
 
-No setup, no mocking. Just call the method and assert:
+Testing a helper directly means calling the real SDK — that is an integration test of the vendor, not of your code. Skip it.
+
+## What to Do Instead
+
+Mock the helper and test the service-helper:
 
 ```typescript
-describe('GithubReadHelper', () => {
-  test('parses owner from full repo path', () => {
-    expect(GithubReadHelper.parseOwner('owner/repo')).toBe('owner');
-  });
+describe('GithubReadService', () => {
+  test('filters out archived repos', async () => {
+    const helper = { listOrgRepos: jest.fn().mockReturnValue([
+      { name: 'active', archived: false },
+      { name: 'old', archived: true },
+    ]) };
 
-  test('parses repo name from full repo path', () => {
-    expect(GithubReadHelper.parseRepoName('owner/repo')).toBe('repo');
-  });
+    const service = new GithubReadService(helper);
+    const repos = await service.getActiveRepos('myorg');
 
-  test('returns null for path without separator', () => {
-    expect(GithubReadHelper.parseRepoName('invalid')).toBeNull();
+    expect(repos).toHaveLength(1);
+    expect(repos[0].name).toBe('active');
   });
 });
 ```
 
-## Coverage Expectations
-
-- Test every public method
-- Cover every branch (if/else, null checks, edge inputs)
-- Cover boundary values (empty string, zero, null, max length)
-- These tests run fast — there is no excuse for incomplete coverage
+See `testing/services.md` for the service-helper unit test guidance.
 
 ## What NOT to Do
 
 ```typescript
-// WRONG — mocking in a helper test means the helper has hidden dependencies
-mockSdkClient.fetch.mockResolvedValue(...);
-
-// Helpers should not have dependencies to mock
-// If you need to mock something, the class is not a helper — re-classify it
+// WRONG — exercises the vendor SDK, not your code
+it('fetches a repo', async () => {
+  const helper = new GithubReadHelper(new Octokit(...));
+  const raw = await helper.fetchRepo('owner', 'repo');
+  expect(raw.name).toBe('repo');
+});
 ```
 
-If a helper requires mocking to test, it has dependencies and should be reclassified as a service-helper or service.
+## If a Helper Looks Testable
+
+Logic found in a helper is misplaced:
+
+| Found in helper | Move to |
+|---|---|
+| Parsing, filtering, mapping, aggregation | Paired service-helper |
+| Error translation from SDK exceptions | Paired service-helper |
+| Validation of the response shape | Paired service-helper |
+| Repository or service calls | Service-helper (or the service it coordinates) |
+
+A helper that needs a unit test is a service-helper in disguise.

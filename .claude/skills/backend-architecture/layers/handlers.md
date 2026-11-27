@@ -14,7 +14,7 @@ Handlers perform a single focused operation. Never DI-injected. Constructor take
 
 - Not DI-registered
 - Not a service (services are long-lived shared collaborators)
-- Not callable from controllers, commands, actions, listeners, or subscribers
+- Not callable from controllers, commands, jobs, listeners, or subscribers
 
 ## Constructor Contract
 
@@ -38,7 +38,7 @@ class UserSendWelcomeEmailHandler {
 From a usecase or service:
 
 ```typescript
-// Inside CreateUserUseCase.execute(dto)
+// Inside CreateUserUserUseCase.execute(dto)
 const handler = new UserSendWelcomeEmailHandler(user.email, user.name);
 await handler.execute();
 ```
@@ -77,7 +77,7 @@ class UserController {
 
 - Controllers
 - Commands
-- Actions
+- Jobs
 - Listeners (see `listeners.md`)
 - Subscribers (see `subscribers.md`)
 

@@ -37,10 +37,10 @@ describe('GrooveboxPresenter', () => {
     presenter.selectPatchByIndex(1);
 
     expect(presenter.vm.patchName).toBe('GLASS RIVER');
-    expect(presenter.vm.bpm).toBe(84);
+    expect(presenter.vm.bpm).toBe(126);
     expect(presenter.vm.patchIndex).toBe(1);
-    expect(presenter.vm.units[2].chord).toBe('min11');
-    expect(presenter.vm.units[3].steps[2].noteLabel).toBe('D4');
+    expect(presenter.vm.units[2].chord).toBe('min9');
+    expect(presenter.vm.units[3].steps[2].noteLabel).toBe('F5');
     expect(presenter.vm.units[0].displayLine1).toBe('RHYTHM COMPOSER');
   });
 

@@ -15,11 +15,16 @@ Every view follows the same pattern:
 
 ```python
 class CartView(View):
+    def __init__(self, get_cart_usecase: GetCartCartUseCase, presenter: CartPresenter, **kwargs):
+        super().__init__(**kwargs)
+        self.get_cart_usecase = get_cart_usecase   # DI — never construct collaborators here
+        self.presenter = presenter
+
     def get(self, request):
-        session_key = request.session.session_key                                    # 1. parse
-        output = GetCartUseCase(cart_repo).execute(session_key)                      # 2. call use case
-        component = CartPresenter().present(output)                                  # 3. present
-        return component.render_to_response(request=request)                         # 4. render
+        session_key = request.session.session_key                       # 1. parse
+        output = self.get_cart_usecase.execute(session_key)             # 2. call use case
+        component = self.presenter.present(output)                      # 3. present
+        return component.render_to_response(request=request)            # 4. render
 ```
 
 ## Root vs Fragment Views
@@ -68,9 +73,14 @@ Each HTMX endpoint is its own full stack — use case → presenter → componen
 ```python
 # Fragment view — same stack, different endpoint
 class InventoryBadgeView(View):
+    def __init__(self, get_inventory_usecase, presenter, **kwargs):
+        super().__init__(**kwargs)
+        self.get_inventory_usecase = get_inventory_usecase
+        self.presenter = presenter
+
     def get(self, request, product_id: int):
-        output = GetInventoryUseCase(...).execute(product_id)
-        component = InventoryPresenter().present(output)
+        output = self.get_inventory_usecase.execute(product_id)
+        component = self.presenter.present(output)
         return component.render_to_response(request=request)
 ```
 
@@ -85,12 +95,12 @@ class InventoryBadgeView(View):
 
 ## May Call
 
-- Usecases (via DI or direct instantiation)
-- Presenters (via direct instantiation)
+- Usecases (via DI only — never construct them inline)
+- Presenters (via `new` in the view — stateless)
 
 ## DI Registration
 
-Not registered in the DI container. Framework-owned. Instantiated by the framework per request.
+The view itself is framework-owned and not registered. Its usecases are injected by the framework/container per request — never constructed inside the view.
 
 ## Anti-patterns
 
@@ -98,6 +108,7 @@ Not registered in the DI container. Framework-owned. Instantiated by the framewo
 |---|---|
 | View calling a repository | Move to use case |
 | View calling a service | Move to use case |
+| View constructing a usecase or repository inline | Inject it via DI |
 | View choosing which component to render | Move to presenter |
 | View formatting data for display | Move to presenter |
 | View containing `if` branches on output state | Presenter should return pre-configured component |

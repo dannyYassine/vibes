@@ -11,11 +11,11 @@ The container is the single registry of all long-lived, injectable classes. Ever
 | Usecases | Registered + injected | Transient by default |
 | Core services | Registered + injected | Singleton |
 | Domain services | Registered + injected | Singleton |
-| Service-helpers | Registered + injected | Singleton; paired [Helper](helpers.md) is NOT registered |
+| Service-helpers | Registered + injected | Singleton; receives its paired [Helper](helpers.md) by constructor |
 | Repositories | Registered + injected | Singleton |
 | Factories | Registered + injected | Singleton |
 | Delivery mechanisms | Receives injections | Framework-managed; usecases injected into constructor |
-| Helpers | Not registered | Stateless; called directly by their paired service-helper |
+| Helpers | Registered + injected | Singleton; SDK client/config injected; only its paired service-helper may call it |
 | Models | Not registered | Domain objects; instantiated with `new` or `fromDatabase` |
 | DTOs | Not registered | Plain data; built inline by delivery mechanisms |
 | **Handlers** | **Never uses DI** | Always `new Handler(plainVars)` — no injection, ever |
@@ -44,7 +44,11 @@ container.bind(NotificationService)
   .toSelf()
   .inSingletonScope();
 
-// Service-helper (paired with its helper; helper itself is NOT registered)
+// Helper + its paired service-helper — both registered
+container.bind(GithubReadHelper)
+  .toSelf()
+  .inSingletonScope();
+
 container.bind(GithubReadService)
   .toSelf()
   .inSingletonScope();
@@ -55,7 +59,7 @@ container.bind(OrderFactory)
   .inSingletonScope();
 
 // Usecase — transient by default
-container.bind(CreateUserUseCase)
+container.bind(CreateUserUserUseCase)
   .toSelf()
   .inTransientScope();
 ```
@@ -67,8 +71,8 @@ Delivery mechanisms receive usecases via constructor injection (the framework or
 ```typescript
 class UserController {
   constructor(
-    @inject(CreateUserUseCase) private readonly createUser: CreateUserUseCase,
-    @inject(GetUserUseCase) private readonly getUser: GetUserUseCase,
+    @inject(CreateUserUserUseCase) private readonly createUser: CreateUserUserUseCase,
+    @inject(GetUserUserUseCase) private readonly getUser: GetUserUserUseCase,
   ) {}
 }
 ```
@@ -87,7 +91,7 @@ Never solve circular deps by using lazy injection or property injection as a wor
 | Anti-pattern | Fix |
 |---|---|
 | Registering a handler | Construct with `new Handler(plainVars)` at call site |
-| Registering a helper | Helpers are stateless; called directly by their service-helper |
+| Helper injected with a repository/service/usecase | Helpers take SDK clients/config only |
 | Registering a model | Models are domain objects, not services |
 | Delivery mechanism using container as service locator (`container.get(Repo)`) | Inject dependencies via constructor |
 | Using property injection instead of constructor injection | Fix the circular dependency; use constructor injection |

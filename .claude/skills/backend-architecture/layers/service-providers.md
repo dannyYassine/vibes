@@ -40,8 +40,8 @@ class UserServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationService::class);
 
         // Usecase — transient
-        $this->app->bind(CreateUserUseCase::class);
-        $this->app->bind(GetUserUseCase::class);
+        $this->app->bind(CreateUserUserUseCase::class);
+        $this->app->bind(GetUserUserUseCase::class);
     }
 
     public function boot(): void

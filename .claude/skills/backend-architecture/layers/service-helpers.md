@@ -122,11 +122,11 @@ class SlackPostService {
 
 ## DI Registration
 
-Registered as singleton. The paired helper is NOT registered — the service-helper holds a direct reference or receives it via constructor:
+Both classes are registered as singletons. The service-helper receives its paired helper through constructor injection:
 
 ```typescript
+container.bind(GithubReadHelper).toSelf().inSingletonScope();
 container.bind(GithubReadService).toSelf().inSingletonScope();
-// GithubReadHelper is NOT in the container
 ```
 
 ## Key Constraints
@@ -145,4 +145,4 @@ container.bind(GithubReadService).toSelf().inSingletonScope();
 | Service-helper calling another helper | Route through that helper's paired service-helper |
 | Service-helper that just delegates (no logic) | Re-evaluate if a helper is needed, or merge into an existing service |
 | Two service-helpers sharing one helper | Split the helper or create a domain service |
-| Helper registered in DI | Helpers are stateless — instantiate inline or inject into the service-helper |
+| Helper injected with a repository, service, or usecase | Helpers take SDK clients/config only — move the logic up to the service-helper |

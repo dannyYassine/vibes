@@ -4,7 +4,7 @@
 
 ## Rule
 
-Factory correctness is verified by asserting the return value of the usecase integration test. If `CreateOrderUseCase` returns an `Order` with the correct lines and totals, the `OrderFactory` that built it is implicitly correct.
+Factory correctness is verified by asserting the return value of the usecase integration test. If `CreateOrderOrderUseCase` returns an `Order` with the correct lines and totals, the `OrderFactory` that built it is implicitly correct.
 
 ## Why Not Test Factories Directly
 

@@ -6,16 +6,16 @@ Helpers are thin wrappers over third-party tech or SDKs. No business logic. **On
 
 ## What a Helper Is
 
-- Thin adapter over a third-party library, SDK, or external API client
+- One-liner adapter over a third-party library, SDK, or external API client
 - Returns raw data; applies no filtering, transformation, or domain logic
-- Stateless — no constructor injection, no instance state
+- Stateless — injected dependencies are read-only clients/config, never mutable state
+- DI-registered and constructor-injected with whatever the SDK needs
 - The boundary between your codebase and external tech
 
 ## What a Helper Is Not
 
 - Not a utility function bag (that's a domain service or inline code)
 - Not a business logic layer
-- Not DI-registered
 - Not callable from usecases, controllers, or any service other than its paired service-helper
 
 ## The Pairing Rule
@@ -34,17 +34,19 @@ No other class may call `GithubReadHelper`. If a usecase needs GitHub data, it c
 
 ```typescript
 class GithubReadHelper {
+  constructor(private readonly octokit: Octokit) {}
+
   fetchRepo(owner: string, repo: string): RawGithubRepoResponse {
-    return octokit.repos.get({ owner, repo });
+    return this.octokit.repos.get({ owner, repo });
   }
 
   listOrgRepos(org: string): RawGithubRepoResponse[] {
-    return octokit.repos.listForOrg({ org });
+    return this.octokit.repos.listForOrg({ org });
   }
 }
 ```
 
-No constructor injection. Methods take plain inputs, return raw SDK/API responses. No `if/else` for business rules.
+One-liner methods. Constructor injection carries the SDK client or config only — never a repository, service, or usecase. Methods return raw SDK/API responses. No `if/else` for business rules.
 
 ## Naming
 
@@ -65,5 +67,13 @@ Mirror the third-party tech and operation:
 | Helper called from a controller | Move through service-helper → service/usecase |
 | Helper containing `if/else` domain logic | Move logic to the service-helper |
 | Helper calling a repository | Helpers wrap external tech only — repositories are internal |
-| Helper registered in DI | Never — helpers are stateless, not managed by container |
+| Helper containing logic (mapping, filtering, error translation) | Move it to the paired service-helper |
 | Two service-helpers sharing one helper | Split the helper or create a domain service |
+
+## DI Registration
+
+Registered as a singleton and constructor-injected into its paired service-helper:
+
+```typescript
+container.bind(GithubReadHelper).toSelf().inSingletonScope();
+```

@@ -2,7 +2,7 @@
 
 ## Rule
 
-Events capture something that already happened. Any layer may dispatch an event, but only at the source of truth — the exact point where the logic occurred. Events are picked up by [listeners](listeners.md) (sync) or [subscribers](subscribers.md) (sync or async via queue).
+Events capture something that already happened. Only usecases and services may dispatch an event, at the source of truth — the exact point where the logic occurred. Events are picked up by [listeners](listeners.md) or [subscribers](subscribers.md), both synchronous.
 
 ## Naming
 
@@ -51,7 +51,7 @@ Dispatch at the source of truth — the layer where the action definitively occu
 
 | Scenario | Dispatch from |
 |---|---|
-| User registered via a usecase | End of `CreateUserUseCase.execute(dto)` |
+| User registered via a usecase | End of `CreateUserUserUseCase.execute(dto)` |
 | Order status changed via a domain method | End of the service that called `order.place()` |
 | Payment processed via a service | End of `PaymentService.charge(...)` |
 
@@ -61,20 +61,20 @@ Dispatch at the source of truth — the layer where the action definitively occu
 
 | Consumer | Execution | Use when |
 |---|---|---|
-| Listener | Synchronous — runs inline in the same process/thread | Side-effect must complete before the caller continues |
-| Subscriber | Sync or async — can be deferred via a Job/queue | Side-effect can be deferred or is non-critical to the caller |
+| Listener | Synchronous — one event, one usecase | A single side-effect must complete before the caller continues |
+| Subscriber | Synchronous — one or more events, one usecase per handler | Multiple events share one subscription class |
 
-A subscriber may dispatch a Job to handle the work asynchronously:
+Both are delivery mechanisms: they parse the event, build a DTO, and call a usecase. If the work is slow or non-critical, the usecase they call dispatches a job. The subscriber never touches the queue:
 
 ```typescript
 class UserRegisteredSubscriber {
+  constructor(private readonly auditUserRegistrationUseCase: RecordAuditUserUseCase) {}
+
   subscribe(): void {
     eventBus.on(UserRegisteredEvent, async (event) => {
-      // sync handling
-      await this.auditLogService.log(event);
-
-      // async — dispatch a job for non-critical work
-      await queue.dispatch(new SendWelcomeEmailUserJob({ userId: event.user.id }));
+      // Sync side-effect; this usecase dispatches a job for deferred work if needed
+      const dto = new RecordAuditUserDto(event.user.id);
+      await this.auditUserRegistrationUseCase.execute(dto);
     });
   }
 }
@@ -95,6 +95,6 @@ class UserRegisteredSubscriber {
 | Dispatching from a controller | Move dispatch into the usecase or service |
 | Event verb in present/future tense (`UserRegisterEvent`) | Use past tense: `UserRegisteredEvent` |
 | Event that does not start with the module name | Prefix with module: `UserRegisteredEvent`, not `RegisteredEvent` |
-| Listener doing heavy work synchronously | Dispatch a Job from the subscriber for async handling |
+| Listener doing heavy work synchronously | Use a subscriber that calls a usecase; that usecase dispatches a job |
 | Event carrying a service or repository reference | Carry only data (model fields or primitives) |
 | Same event dispatched from both a usecase and a service for the same action | Pick one source of truth; remove the duplicate dispatch |

@@ -22,7 +22,7 @@ Built inline inside the delivery mechanism after input validation:
 
 ```typescript
 // In a controller
-const dto = new CreateUserDto(request.body.email, request.body.name);
+const dto = new CreateUserUserDto(request.body.email, request.body.name);
 await this.createUserUseCase.execute(dto);
 ```
 
@@ -30,20 +30,20 @@ Delivery mechanism validates raw input BEFORE constructing the DTO. Once constru
 
 ## Naming
 
-`VerbNounDto` — matches the usecase name:
+`{Action}{Module}Dto` — mirrors its usecase name:
 
 | Usecase | DTO |
 |---|---|
-| `CreateUserUseCase` | `CreateUserDto` |
-| `CancelOrderUseCase` | `CancelOrderDto` |
-| `PublishPostUseCase` | `PublishPostDto` |
+| `CreateUserUserUseCase` | `CreateUserUserDto` |
+| `CancelOrderOrderUseCase` | `CancelOrderOrderDto` |
+| `PublishPostPostUseCase` | `PublishPostPostDto` |
 
 ## Fields
 
 Primitives and nested plain objects only:
 
 ```typescript
-class CreateUserDto {
+class CreateUserUserDto {
   constructor(
     public readonly email: string,
     public readonly name: string,

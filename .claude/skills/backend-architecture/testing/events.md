@@ -8,13 +8,13 @@ Events are never tested in isolation. Assert that an event is dispatched at the 
 
 ## Pattern
 
-Spy on the event's `dispatch` method (or listen on the event bus) within the usecase integration test:
+Assert the dispatch inside the usecase integration test. Fake the event class (`Event::fake([UserRegisteredEvent::class])`) and assert its payload, or spy on `dispatch` — either is fine; the requirement is asserting the arguments passed to the event.
 
 ```typescript
 it('dispatches UserRegisteredEvent after user is created', async () => {
   const dispatchSpy = jest.spyOn(UserRegisteredEvent, 'dispatch');
 
-  const dto = new CreateUserDto('jane@example.com', 'Jane', roleId);
+  const dto = new CreateUserUserDto('jane@example.com', 'Jane', roleId);
   await createUserUseCase.execute(dto);
 
   expect(dispatchSpy).toHaveBeenCalledOnce();

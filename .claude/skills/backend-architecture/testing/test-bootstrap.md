@@ -48,7 +48,7 @@ class Bootstrap
 ## Usage in Tests
 
 ```php
-describe('CreateUserUseCase', function () {
+describe('CreateUserUserUseCase', function () {
     beforeAll(function () {
         $this->app = Bootstrap::app();
         $this->app->instance(EventServiceProvider::class,
@@ -62,8 +62,8 @@ describe('CreateUserUseCase', function () {
     });
 
     test('creates user and dispatches UserRegisteredEvent', function () {
-        $usecase = $this->app->make(CreateUserUseCase::class);
-        $dto = new CreateUserDto('jane@example.com', 'Jane', $roleId);
+        $usecase = $this->app->make(CreateUserUserUseCase::class);
+        $dto = new CreateUserUserDto('jane@example.com', 'Jane', $roleId);
 
         $user = $usecase->execute($dto);
 
@@ -97,8 +97,8 @@ tests/
   Bootstrap.php          <--- shared bootstrap
   Integration/
     User/
-      CreateUserUseCaseTest.php
-      GetUserUseCaseTest.php
+      CreateUserUserUseCaseTest.php
+      GetUserUserUseCaseTest.php
     Order/
       PlaceOrderUseCaseTest.php
     ...

@@ -8,6 +8,7 @@ import type {
 
 interface UnitChannel {
   input: AudioNode;
+  duck: GainNode;
   gain: GainNode;
   reverb: GainNode;
   delay?: GainNode;
@@ -356,7 +357,7 @@ class PadSynth {
       const note = rootNote.note + interval;
       const frequency = midiToHz(note);
       const voiceGain = this.ctx.createGain();
-      const level = (rootNote.velocity * 0.2) / Math.sqrt(chord.length);
+      const level = (rootNote.velocity * 0.18) / Math.sqrt(chord.length);
       voiceGain.gain.setValueAtTime(0.0001, time);
       voiceGain.gain.linearRampToValueAtTime(level, time + Math.max(0.02, params.attack));
       voiceGain.gain.setValueAtTime(level, time + Math.max(0.02, params.attack) + gate);
@@ -379,11 +380,18 @@ class PadSynth {
       const oscA = this.ctx.createOscillator();
       oscA.type = 'sawtooth';
       oscA.frequency.setValueAtTime(frequency, time);
-      oscA.detune.value = -7 - index * 1.5;
+      oscA.detune.value = -9 - index * 1.2;
       const oscB = this.ctx.createOscillator();
       oscB.type = 'sawtooth';
       oscB.frequency.setValueAtTime(frequency, time);
-      oscB.detune.value = 7 + index * 1.5;
+      oscB.detune.value = 9 + index * 1.2;
+      const oscC = this.ctx.createOscillator();
+      oscC.type = 'sawtooth';
+      oscC.frequency.setValueAtTime(frequency, time);
+      oscC.detune.value = 0;
+
+      const centerGain = this.ctx.createGain();
+      centerGain.gain.value = 0.55;
 
       const sub = this.ctx.createOscillator();
       sub.type = 'triangle';
@@ -393,6 +401,8 @@ class PadSynth {
 
       oscA.connect(panL);
       oscB.connect(panR);
+      oscC.connect(centerGain);
+      centerGain.connect(voiceGain);
       sub.connect(subGain);
       subGain.connect(voiceGain);
       voiceGain.connect(filter);
@@ -402,9 +412,11 @@ class PadSynth {
       stopAt = Math.max(stopAt, voiceStopAt);
       oscA.start(time);
       oscB.start(time);
+      oscC.start(time);
       sub.start(time);
       oscA.stop(voiceStopAt);
       oscB.stop(voiceStopAt);
+      oscC.stop(voiceStopAt);
       sub.stop(voiceStopAt);
     });
 
@@ -424,7 +436,7 @@ class LeadSynth {
     const amp = this.ctx.createGain();
     const decay = Math.max(0.08, params.decay);
     amp.gain.setValueAtTime(0.0001, time);
-    amp.gain.exponentialRampToValueAtTime(note.velocity * 0.36, time + 0.004);
+    amp.gain.exponentialRampToValueAtTime(note.velocity * 0.34, time + 0.004);
     amp.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     const filter = this.ctx.createBiquadFilter();
@@ -433,33 +445,61 @@ class LeadSynth {
     filter.frequency.setValueAtTime(clamp(params.cutoff * 3.1, 400, 16000), time);
     filter.frequency.exponentialRampToValueAtTime(clamp(params.cutoff, 300, 12000), time + Math.max(0.04, decay * 0.65));
 
-    const saw = this.ctx.createOscillator();
-    saw.type = 'sawtooth';
-    saw.frequency.setValueAtTime(frequency, time);
-    saw.detune.value = -5;
+    const panL = this.ctx.createStereoPanner();
+    panL.pan.value = -0.34;
+    const panR = this.ctx.createStereoPanner();
+    panR.pan.value = 0.34;
+
+    const sawA = this.ctx.createOscillator();
+    sawA.type = 'sawtooth';
+    sawA.frequency.setValueAtTime(frequency, time);
+    sawA.detune.value = -8;
+
+    const sawB = this.ctx.createOscillator();
+    sawB.type = 'sawtooth';
+    sawB.frequency.setValueAtTime(frequency, time);
+    sawB.detune.value = 9;
 
     const square = this.ctx.createOscillator();
     square.type = 'square';
     square.frequency.setValueAtTime(frequency, time);
-    square.detune.value = 6;
+    square.detune.value = 3;
 
-    const sawGain = this.ctx.createGain();
-    sawGain.gain.value = 0.55;
+    const octave = this.ctx.createOscillator();
+    octave.type = 'sawtooth';
+    octave.frequency.setValueAtTime(frequency * 2, time);
+
+    const sawAGain = this.ctx.createGain();
+    sawAGain.gain.value = 0.34;
+    const sawBGain = this.ctx.createGain();
+    sawBGain.gain.value = 0.34;
     const squareGain = this.ctx.createGain();
-    squareGain.gain.value = 0.3;
+    squareGain.gain.value = 0.18;
+    const octaveGain = this.ctx.createGain();
+    octaveGain.gain.value = 0.08;
 
-    saw.connect(sawGain);
+    sawA.connect(sawAGain);
+    sawB.connect(sawBGain);
+    sawAGain.connect(panL);
+    sawBGain.connect(panR);
+    panL.connect(filter);
+    panR.connect(filter);
     square.connect(squareGain);
-    sawGain.connect(filter);
+    octave.connect(octaveGain);
     squareGain.connect(filter);
+    octaveGain.connect(filter);
     filter.connect(amp);
     amp.connect(this.output);
 
     const stopAt = time + Math.max(decay, gate * 0.8) + 0.12;
-    saw.start(time);
+    sawA.start(time);
+    sawB.start(time);
     square.start(time);
-    saw.stop(stopAt);
+    octave.start(time);
+    sawA.stop(stopAt);
+    sawB.stop(stopAt);
     square.stop(stopAt);
+    octave.stop(stopAt);
   }
 }
 
@@ -716,7 +756,10 @@ export class WebAudioGateway implements AudioGateway {
   ): UnitChannel {
     const gain = ctx.createGain();
     gain.gain.value = 1;
-    input.connect(gain);
+    const duck = ctx.createGain();
+    duck.gain.value = 1;
+    input.connect(duck);
+    duck.connect(gain);
     gain.connect(masterIn);
 
     const reverb = ctx.createGain();
@@ -724,7 +767,7 @@ export class WebAudioGateway implements AudioGateway {
     gain.connect(reverb);
     reverb.connect(reverbSend);
 
-    return { input, gain, reverb };
+    return { input, duck, gain, reverb };
   }
 
   private applyPatch(patch: AudioPatch): void {
@@ -802,17 +845,19 @@ export class WebAudioGateway implements AudioGateway {
 
     if (!this.muted.drums) {
       const voices: AudioDrumVoice[] = ['kick', 'snare', 'hat', 'perc'];
+      let kickVelocity = 0;
       for (const voice of voices) {
         const velocity = patch.drums.pattern[voice][step] ?? 0;
+        if (voice === 'kick') kickVelocity = velocity;
         this.drumMachine?.trigger(voice, time, velocity, patch.drums);
       }
+      if (kickVelocity > 0) this.applySidechain(time);
     }
 
     if (!this.muted.bass) {
       const note = patch.bass.notes[step];
       if (note) this.bassSynth?.trigger(time, note, patch.bass, stepDuration * 0.9);
     }
-
 
     if (!this.muted.pads) {
       const note = patch.pads.notes[step];
@@ -823,6 +868,26 @@ export class WebAudioGateway implements AudioGateway {
       const note = patch.lead.notes[step];
       if (note) this.leadSynth?.trigger(time, note, patch.lead, stepDuration);
     }
+  }
+
+  /** Kick-triggered ducking of the musical buses — the classic trance pump. */
+  private applySidechain(time: number): void {
+    if (!this.nodes || !this.patch) return;
+    const depth = clamp(this.patch.sidechain, 0, 1);
+    if (depth <= 0) return;
+    const nodes = this.nodes;
+    const recoverAt = time + 0.24;
+
+    const duck = (unit: AudioUnitId, amount: number) => {
+      const param = nodes[unit].duck.gain;
+      param.cancelScheduledValues(time);
+      param.setValueAtTime(Math.max(0.05, 1 - depth * amount), time);
+      param.linearRampToValueAtTime(1, recoverAt);
+    };
+
+    duck('bass', 1);
+    duck('pads', 1);
+    duck('lead', 0.35);
   }
 
   private firstActive(notes: AudioNote[]): AudioNote | null {

@@ -21,13 +21,13 @@ Make a real HTTP request via a test client:
 
 ```typescript
 it('POST /users returns 201 with user id', async () => {
-  mockCreateUserUseCase.execute.mockResolvedValue({ id: 'abc', email: 'jane@example.com' });
+  mockCreateUserUserUseCase.execute.mockResolvedValue({ id: 'abc', email: 'jane@example.com' });
 
   const res = await request(app).post('/users').send({ email: 'jane@example.com', name: 'Jane' });
 
   expect(res.status).toBe(201);
   expect(res.body.id).toBe('abc');
-  expect(mockCreateUserUseCase.execute).toHaveBeenCalledWith(
+  expect(mockCreateUserUserUseCase.execute).toHaveBeenCalledWith(
     expect.objectContaining({ email: 'jane@example.com' })
   );
 });
@@ -38,12 +38,12 @@ it('POST /users returns 201 with user id', async () => {
 Invoke `handle(event)` directly and assert the usecase received the correct DTO:
 
 ```typescript
-it('passes correct DTO to OnboardUserUseCase on UserRegisteredEvent', async () => {
+it('passes correct DTO to OnboardUserUserUseCase on UserRegisteredEvent', async () => {
   const event = new UserRegisteredEvent({ userId: '123', email: 'jane@example.com' });
 
   await userRegisteredListener.handle(event);
 
-  expect(mockOnboardUserUseCase.execute).toHaveBeenCalledWith(
+  expect(mockOnboardUserUserUseCase.execute).toHaveBeenCalledWith(
     expect.objectContaining({ userId: '123', email: 'jane@example.com' })
   );
 });
@@ -51,15 +51,15 @@ it('passes correct DTO to OnboardUserUseCase on UserRegisteredEvent', async () =
 
 ### Job
 
-Invoke `handle(job)` directly with a fake job payload:
+Construct the job with its payload, then call `handle(usecase)` directly with the mocked usecase:
 
 ```typescript
-it('passes correct DTO to SendWelcomeEmailUseCase', async () => {
-  const job = { data: { userId: '123' } };
+it('passes correct DTO to SendWelcomeEmailUserUseCase', async () => {
+  const job = new SendWelcomeEmailUserJob({ userId: '123' });
 
-  await sendWelcomeEmailUserJob.handle(job);
+  await job.handle(mockSendWelcomeEmailUserUseCase);
 
-  expect(mockSendWelcomeEmailUseCase.execute).toHaveBeenCalledWith(
+  expect(mockSendWelcomeEmailUserUseCase.execute).toHaveBeenCalledWith(
     expect.objectContaining({ userId: '123' })
   );
 });
@@ -68,10 +68,10 @@ it('passes correct DTO to SendWelcomeEmailUseCase', async () => {
 ### Command (CLI)
 
 ```typescript
-it('passes correct DTO to CreateUserUseCase', async () => {
+it('passes correct DTO to CreateUserUserUseCase', async () => {
   await createUserUserCommand.handle({ email: 'jane@example.com', name: 'Jane', roleId: 1 });
 
-  expect(mockCreateUserUseCase.execute).toHaveBeenCalledWith(
+  expect(mockCreateUserUserUseCase.execute).toHaveBeenCalledWith(
     expect.objectContaining({ email: 'jane@example.com' })
   );
 });

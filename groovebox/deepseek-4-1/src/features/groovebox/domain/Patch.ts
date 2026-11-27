@@ -84,6 +84,8 @@ export interface Patch {
   bpm: number;
   swing: number;
   masterVolume: number;
+  /** 0..1 kick-triggered ducking on the melodic buses. */
+  sidechain: number;
   drums: DrumsPatch;
   bass: BassPatch;
   pads: PadsPatch;

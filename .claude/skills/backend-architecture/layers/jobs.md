@@ -4,7 +4,7 @@
 
 A Job represents deferred work dispatched to a queue and consumed asynchronously by a worker. Jobs have a dual nature:
 
-- **Dispatch side**: Any layer may dispatch a job at the source of truth — the point where the work is definitively needed. A job can be dispatched within its own module.
+- **Dispatch side**: Only usecases and services may dispatch a job — at the source of truth, the point where the work is definitively needed. A job can be dispatched within its own module.
 - **Consumer side** (`handle`): Always a delivery mechanism. The worker re-enters the application, so it must parse the payload, build a DTO, and call a usecase. No business logic in `handle`.
 
 ## Naming
@@ -37,8 +37,8 @@ class SendWelcomeEmailUserJob {
     public readonly data: { userId: string },
   ) {}
 
-  async handle(usecase: SendWelcomeEmailUseCase): Promise<void> {
-    const dto = new SendWelcomeEmailDto(this.data.userId);
+  async handle(usecase: SendWelcomeEmailUserUseCase): Promise<void> {
+    const dto = new SendWelcomeEmailUserDto(this.data.userId);
     await usecase.execute(dto);
   }
 }
@@ -46,19 +46,19 @@ class SendWelcomeEmailUserJob {
 
 ## Dispatch Side — Where to Dispatch
 
-A job can be dispatched from any layer, but only at the source of truth for that work:
+A job may only be dispatched from a usecase or a service, at the source of truth for that work:
 
 | Layer | Dispatch from | Example |
 |---|---|---|
-| Usecase | End of `execute(dto)` — after primary work completes | `CreateUserUseCase` dispatches `SendWelcomeEmailUserJob` after user is persisted |
+| Usecase | End of `execute(dto)` — after primary work completes | `CreateUserUserUseCase` dispatches `SendWelcomeEmailUserJob` after user is persisted |
 | Service | After domain logic completes | `PaymentService` dispatches `GenerateReceiptOrderJob` after charging |
-| Subscriber | Inside event handler, for deferred side-effects | `UserRegisteredSubscriber` dispatches `SendWelcomeEmailUserJob` |
-| Another job | At the end of `handle` — chain jobs sequentially | `ProcessPaymentOrderJob` dispatches `GenerateReceiptOrderJob` after payment succeeds |
 
-Dispatch happens via a queue abstraction (injected or imported):
+Delivery mechanisms (controllers, commands, listeners, subscribers) never dispatch jobs directly — they call a usecase, and that usecase dispatches the job. A job that needs to trigger follow-up work calls a usecase, which dispatches the next job.
+
+Dispatch happens via a queue abstraction injected into the usecase or service:
 
 ```typescript
-// Inside CreateUserUseCase.execute(dto)
+// Inside CreateUserUserUseCase.execute(dto)
 await this.queue.dispatch(new SendWelcomeEmailUserJob({ userId: user.id }));
 ```
 
@@ -66,14 +66,14 @@ await this.queue.dispatch(new SendWelcomeEmailUserJob({ userId: user.id }));
 
 A job may be dispatched within its own module (e.g., `UserModule` dispatches `UserModule` jobs). This is valid when:
 
-- The trigger (usecase, service, subscriber) and the job belong to the same module
+- The trigger (usecase or service) and the job belong to the same module
 - The job represents deferred work scoped to that module's domain
 - The dispatch still occurs at the source of truth
 
 ```typescript
 // Both live in the User module
-class CreateUserUseCase {
-  async execute(dto: CreateUserDto): Promise<User> {
+class CreateUserUserUseCase {
+  async execute(dto: CreateUserUserDto): Promise<User> {
     const user = await this.userRepository.create(dto);
     // Same module — dispatching a User job from a User usecase
     await this.queue.dispatch(new SendWelcomeEmailUserJob({ userId: user.id }));
@@ -87,10 +87,14 @@ Cross-module dispatch is also valid:
 ```typescript
 // Subscribe to User events inside the Analytics module
 class UserRegisteredSubscriber {
+  constructor(private readonly generateUserReportUseCase: GenerateReportAnalyticsUseCase) {}
+
   subscribe(): void {
     eventBus.on(UserRegisteredEvent, async (event) => {
-      // Cross-module — Analytics dispatches a User job
-      await this.queue.dispatch(new GenerateReportAnalyticsJob({ userId: event.user.id }));
+      // Cross-module — the subscriber calls an Analytics usecase,
+      // and that usecase dispatches the Analytics job
+      const dto = new GenerateReportAnalyticsDto(event.user.id);
+      await this.generateUserReportUseCase.execute(dto);
     });
   }
 }
@@ -117,8 +121,8 @@ Jobs must never:
 class SendWelcomeEmailUserJob {
   constructor(public readonly data: { userId: string }) {}
 
-  async handle(usecase: SendWelcomeEmailUseCase): Promise<void> {
-    const dto = new SendWelcomeEmailDto(this.data.userId);
+  async handle(usecase: SendWelcomeEmailUserUseCase): Promise<void> {
+    const dto = new SendWelcomeEmailUserDto(this.data.userId);
     await usecase.execute(dto);
   }
 }
@@ -141,7 +145,7 @@ class SendWelcomeEmailUserJob {
 - **One job = one usecase** — a job's `handle` must call exactly one usecase. Split into separate jobs for multiple concerns.
 - **Payload carries only primitives or IDs** — no models, no services, no repositories as fields.
 - **Job must be serializable** — the dispatched object (or its payload) must survive serialization/deserialization through the queue.
-- **Dispatch at the source of truth** — not speculatively, not from a delivery mechanism.
+- **Dispatch at the source of truth** — only from a usecase or service, never from a delivery mechanism or another job.
 - **Handle never dispatches** — the job consumer is a delivery mechanism; if chaining is needed, the usecase called by `handle` may dispatch the next job.
 
 ## Anti-patterns
@@ -155,4 +159,4 @@ class SendWelcomeEmailUserJob {
 | Dispatching a job from a controller | Move dispatch into the usecase or service |
 | Non-serializable payload (model instances, DB refs) | Use IDs and primitives only |
 | Same job dispatched from multiple layers for the same reason | Pick one source of truth; remove duplicates |
-| Job calling another job's `handle` directly | Use the queue to dispatch |
+| Job dispatching another job directly | Call a usecase; that usecase dispatches the next job |

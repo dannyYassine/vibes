@@ -10,10 +10,10 @@ import {
 export function makeGrooveboxViewModel(): GrooveboxViewModel {
   const vm = new GrooveboxViewModel();
   vm.patchId = "neon-district";
-  vm.patchName = "NEON DISTRICT";
+  vm.patchName = "SKYLINE";
   vm.patchSubtitle = "MIDTOWN ELECTRO · C MINOR";
   vm.tempo = 112;
-  vm.patches = ["NEON DISTRICT", "VELVET TIDE", "CHROME JUNGLE"].map((name, index) => {
+  vm.patches = ["SKYLINE", "DESERT MIRAGE", "SAHEL PULSE"].map((name, index) => {
     const patch = new PatchSummaryViewModel();
     patch.id = ["neon-district", "velvet-tide", "chrome-jungle"][index];
     patch.name = name;

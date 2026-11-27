@@ -17,6 +17,7 @@ export interface AudioPatch {
   bpm: number;
   swing: number;
   masterVolume: number;
+  sidechain: number;
   drums: {
     tune: number;
     decay: number;

@@ -228,6 +228,7 @@ export class GrooveboxService {
       bpm: patch.bpm,
       swing: patch.swing,
       masterVolume: patch.masterVolume,
+      sidechain: patch.sidechain,
       drums: {
         tune: patch.drums.params.tune,
         decay: patch.drums.params.decay,

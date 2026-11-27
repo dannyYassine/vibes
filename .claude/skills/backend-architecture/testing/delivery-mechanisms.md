@@ -15,7 +15,7 @@ Use a real HTTP test client. Do not invoke the controller method directly.
 ```typescript
 describe('POST /users', () => {
   test('returns 201 with user id on valid input', async () => {
-    mockCreateUserUseCase.execute.mockResolvedValue({ id: 'abc', email: 'jane@example.com' });
+    mockCreateUserUserUseCase.execute.mockResolvedValue({ id: 'abc', email: 'jane@example.com' });
 
     const res = await request(app)
       .post('/users')
@@ -23,7 +23,7 @@ describe('POST /users', () => {
 
     expect(res.status).toBe(201);
     expect(res.body).toEqual({ id: 'abc' });
-    expect(mockCreateUserUseCase.execute).toHaveBeenCalledWith(
+    expect(mockCreateUserUserUseCase.execute).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'jane@example.com', name: 'Jane' })
     );
   });
@@ -31,7 +31,7 @@ describe('POST /users', () => {
   test('returns 422 when email is missing', async () => {
     const res = await request(app).post('/users').send({ name: 'Jane' });
     expect(res.status).toBe(422);
-    expect(mockCreateUserUseCase.execute).not.toHaveBeenCalled();
+    expect(mockCreateUserUserUseCase.execute).not.toHaveBeenCalled();
   });
 });
 ```
@@ -42,12 +42,12 @@ See `layers/listeners.md`. Invoke `handle(event)` directly; assert the usecase r
 
 ```typescript
 describe('UserRegisteredListener', () => {
-  test('calls OnboardUserUseCase with correct DTO', async () => {
+  test('calls OnboardUserUserUseCase with correct DTO', async () => {
     const event = new UserRegisteredEvent({ userId: '123', email: 'jane@example.com' });
 
     await userRegisteredListener.handle(event);
 
-    expect(mockOnboardUserUseCase.execute).toHaveBeenCalledWith(
+    expect(mockOnboardUserUserUseCase.execute).toHaveBeenCalledWith(
       expect.objectContaining({ userId: '123', email: 'jane@example.com' })
     );
   });
@@ -56,14 +56,16 @@ describe('UserRegisteredListener', () => {
 
 ## Jobs
 
-Invoke `handle(job)` with a fake job payload:
+Construct the job with its payload, then call `handle(usecase)` with the mocked usecase:
 
 ```typescript
 describe('SendWelcomeEmailUserJob', () => {
-  test('calls SendWelcomeEmailUseCase with correct DTO', async () => {
-    await sendWelcomeEmailUserJob.handle({ data: { userId: '123' } });
+  test('calls SendWelcomeEmailUserUseCase with correct DTO', async () => {
+    const job = new SendWelcomeEmailUserJob({ userId: '123' });
 
-    expect(mockSendWelcomeEmailUseCase.execute).toHaveBeenCalledWith(
+    await job.handle(mockSendWelcomeEmailUserUseCase);
+
+    expect(mockSendWelcomeEmailUserUseCase.execute).toHaveBeenCalledWith(
       expect.objectContaining({ userId: '123' })
     );
   });
@@ -74,10 +76,10 @@ describe('SendWelcomeEmailUserJob', () => {
 
 ```typescript
 describe('CreateUserUserCommand', () => {
-  test('calls CreateUserUseCase with correct DTO', async () => {
+  test('calls CreateUserUserUseCase with correct DTO', async () => {
     await createUserUserCommand.handle({ email: 'jane@example.com', name: 'Jane', roleId: 1 });
 
-    expect(mockCreateUserUseCase.execute).toHaveBeenCalledWith(
+    expect(mockCreateUserUserUseCase.execute).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'jane@example.com' })
     );
   });
@@ -86,16 +88,16 @@ describe('CreateUserUserCommand', () => {
 
 ## Subscribers
 
-See `layers/subscribers.md`. Emit the event on the bus; assert the correct downstream job or listener was triggered:
+See `layers/subscribers.md`. Emit the event on the bus; assert the handler called its usecase with the correct DTO. Subscribers never dispatch jobs — the usecase does:
 
 ```typescript
 describe('OrderEventsSubscriber', () => {
-  test('dispatches ProcessPaymentOrderJob when order.placed is emitted', async () => {
+  test('calls ProcessPaymentOrderUseCase when order.placed is emitted', async () => {
     subscriber.subscribe();
     eventBus.emit('order.placed', { orderId: '42', amount: 100 });
 
-    expect(mockQueue.dispatch).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { orderId: '42' } })
+    expect(mockProcessPaymentUseCase.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ orderId: '42', amount: 100 })
     );
   });
 });

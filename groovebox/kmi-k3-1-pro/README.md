@@ -13,7 +13,7 @@ Open the URL printed by Vite. Press **Play** or hit **Space**. Audio starts afte
 
 ## Play
 
-- Switch among **Neon District**, **Velvet Tide**, and **Chrome Jungle**, including during playback.
+- Switch among **Skyline** (uplifting house), **Desert Mirage** (D-Hijaz groove), and **Sahel Pulse** (West African-inspired polyrhythm), including during playback.
 - Click any step to toggle it. **Shift-click** sets or removes an accent.
 - On drums, select Kick, Snare, Hat or Clap to edit that lane.
 - Turn knobs with the pointer or arrow keys. All sound controls are live.

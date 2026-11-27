@@ -26,17 +26,17 @@ A subscriber may handle one or more events, all synchronously via usecases:
 ```typescript
 class OrderEventsSubscriber {
   constructor(
-    private readonly cancelOrderUseCase: CancelOrderUseCase,
+    private readonly cancelOrderUseCase: CancelOrderOrderUseCase,
   ) {}
 
   subscribe(): void {
     eventBus.on(OrderPlacedEvent, async (event) => {
-      const dto = new ProcessPaymentDto(event.orderId, event.amount);
+      const dto = new ProcessPaymentOrderDto(event.orderId, event.amount);
       await this.processPaymentUseCase.execute(dto);
     });
 
     eventBus.on(OrderCancelledEvent, async (event) => {
-      const dto = new CancelOrderDto(event.orderId, event.reason);
+      const dto = new CancelOrderOrderDto(event.orderId, event.reason);
       await this.cancelOrderUseCase.execute(dto);
     });
   }
@@ -51,19 +51,19 @@ Laravel equivalent — subscriber registered in `EventServiceProvider`:
 class OrderEventSubscriber
 {
     public function __construct(
-        private ProcessPaymentUseCase $processPaymentUseCase,
-        private CancelOrderUseCase $cancelOrderUseCase,
+        private ProcessPaymentOrderUseCase $processPaymentUseCase,
+        private CancelOrderOrderUseCase $cancelOrderUseCase,
     ) {}
 
     public function handleOrderPlaced(OrderPlaced $event): void
     {
-        $dto = new ProcessPaymentDto($event->orderId, $event->amount);
+        $dto = new ProcessPaymentOrderDto($event->orderId, $event->amount);
         $this->processPaymentUseCase->execute($dto);
     }
 
     public function handleOrderCancelled(OrderCancelled $event): void
     {
-        $dto = new CancelOrderDto($event->orderId, $event->reason);
+        $dto = new CancelOrderOrderDto($event->orderId, $event->reason);
         $this->cancelOrderUseCase->execute($dto);
     }
 

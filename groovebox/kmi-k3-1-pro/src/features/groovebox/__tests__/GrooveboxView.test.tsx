@@ -51,7 +51,7 @@ describe("GrooveboxView", () => {
   it("switches patches and starts transport through the presenter", () => {
     renderView();
 
-    fireEvent.click(screen.getByRole("button", { name: /VELVET TIDE/ }));
+    fireEvent.click(screen.getByRole("button", { name: /DESERT MIRAGE/ }));
     fireEvent.click(screen.getByRole("button", { name: "PLAY" }));
 
     expect(presenter.selectPatch).toHaveBeenCalledWith("velvet-tide");

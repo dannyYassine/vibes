@@ -10,9 +10,9 @@ Do not test services in isolation. Their behaviour is validated as part of the u
 
 Testing a service directly means duplicating coverage that already exists in the usecase test. It also binds the test to implementation details (which service a usecase calls) rather than observable outcomes.
 
-## Rare Exception: Service-Helpers
+## Exception: Service-Helpers Are Unit Tested
 
-A [service-helper](../layers/service-helpers.md) may warrant a unit test when its business logic is complex and not easily exercised through the full integration path:
+A [service-helper](../layers/service-helpers.md) is the one service sub-type tested directly — its logic sits around a mocked helper and cannot be reached without the third-party SDK otherwise:
 
 ```typescript
 describe('GithubReadService', () => {
@@ -30,7 +30,7 @@ describe('GithubReadService', () => {
 });
 ```
 
-This is justified because:
+Unit test every service-helper this way. This is justified because:
 - The helper is mocked (the test is about the service's business logic, not the SDK)
 - The filtering logic is non-trivial and the integration path requires real GitHub API access
 

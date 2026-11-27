@@ -20,6 +20,7 @@ describe('GrooveboxService', () => {
     expect(patchGateway.savedIds).toEqual([]);
     expect(audio.lastPatch?.bpm).toBe(DEFAULT_PATCHES[0].bpm);
     expect(audio.lastPatch?.drums.pattern.kick).toHaveLength(16);
+    expect(audio.lastPatch?.sidechain).toBe(DEFAULT_PATCHES[0].sidechain);
   });
 
   it('restores the persisted patch on boot', async () => {
@@ -27,7 +28,7 @@ describe('GrooveboxService', () => {
     await service.initialize();
 
     expect(service.patch.id).toBe('rust-factory');
-    expect(audio.lastPatch?.bpm).toBe(138);
+    expect(audio.lastPatch?.bpm).toBe(134);
   });
 
   it('switches patches live and persists the selection', async () => {
@@ -38,8 +39,8 @@ describe('GrooveboxService', () => {
 
     expect(service.patch.name).toBe('GLASS RIVER');
     expect(patchGateway.savedIds).toEqual(['glass-river']);
-    expect(audio.lastPatch?.bpm).toBe(84);
-    expect(audio.lastPatch?.pads.chordIntervals).toEqual([0, 3, 7, 10, 14, 17]);
+    expect(audio.lastPatch?.bpm).toBe(126);
+    expect(audio.lastPatch?.pads.chordIntervals).toEqual([0, 3, 7, 10, 14]);
   });
 
   it('keeps per-patch edits when switching away and back', async () => {

@@ -14,6 +14,8 @@ describe('default patches', () => {
       expect(patch.bpm).toBeLessThanOrEqual(170);
       expect(patch.masterVolume).toBeGreaterThan(0);
       expect(patch.masterVolume).toBeLessThanOrEqual(1);
+      expect(patch.sidechain).toBeGreaterThanOrEqual(0);
+      expect(patch.sidechain).toBeLessThanOrEqual(1);
       expect(patch.bass.steps).toHaveLength(16);
       expect(patch.pads.steps).toHaveLength(16);
       expect(patch.lead.steps).toHaveLength(16);

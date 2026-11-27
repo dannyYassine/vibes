@@ -43,23 +43,23 @@ describe('UserRegisteredListener wiring', function () {
 Or swap the usecase inside the real listener instead of the whole listener:
 
 ```php
-describe('UserRegisteredListener calls OnboardUserUseCase', function () {
+describe('UserRegisteredListener calls OnboardUserUserUseCase', function () {
     beforeAll(function () {
         $this->app = Bootstrap::app();
     });
 
     beforeEach(function () {
-        $this->onboardUserUseCase = Mockery::mock(OnboardUserUseCase::class);
-        $this->app->instance(OnboardUserUseCase::class, $this->onboardUserUseCase);
+        $this->onboardUserUseCase = Mockery::mock(OnboardUserUserUseCase::class);
+        $this->app->instance(OnboardUserUserUseCase::class, $this->onboardUserUseCase);
     });
 
-    test('calls OnboardUserUseCase.execute with correct DTO', function () {
+    test('calls OnboardUserUserUseCase.execute with correct DTO', function () {
         $user = User::factory()->create(['email' => 'jane@example.com']);
 
         $this->onboardUserUseCase
             ->shouldReceive('execute')
             ->once()
-            ->with(Mockery::on(function (OnboardUserDto $dto) use ($user) {
+            ->with(Mockery::on(function (OnboardUserUserDto $dto) use ($user) {
                 return $dto->userId === $user->id
                     && $dto->email === 'jane@example.com';
             }));

@@ -98,56 +98,56 @@ function patch(
 
 export function createDefaultPatchApiModels(): GrooveboxApiModel[] {
   return [
-    patch("neon-district", "NEON DISTRICT", "MIDTOWN ELECTRO · C MINOR", 112, 0.08, [
-      unit("drums", [0.74, 0.58, 0.46, 0.18, 0.82], [
-        lane("X---X---X---X-x-"),
+    patch("neon-district", "SKYLINE", "EUPHORIC HOUSE · A MAJOR", 128, 0.04, [
+      unit("drums", [0.86, 0.64, 0.38, 0.16, 0.84], [
+        lane("X---X---X---X---"),
         lane("----X-------X---"),
-        lane("x-o-x-o-x-o-x-oX"),
-        lane("------------X---"),
-      ], 36),
-      unit("bass", [880, 8.5, 0.28, 0.5, 0.76], [
-        melody("X--x-X-x--X-x---", [36, 36, 39, 43, 34, 36, 31]),
-      ], 36),
-      unit("pads", [0.18, 3400, 0.18, 0.5, 0.65], [
-        melody("X-------X-------", [48, 53], [8, 0, 0, 0, 0, 0, 0, 0, 8]),
-      ], 48),
-      unit("lead", [0.62, 5200, 0.38, 0.54, 0.64], [
-        melody("------x-----x-X-", [67, 70, 72], [1, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 2, 0, 2, 1]),
-      ], 60),
-    ]),
-    patch("velvet-tide", "VELVET TIDE", "SLOW MOTION SOUL · D MAJOR", 86, 0.28, [
-      unit("drums", [0.42, 0.36, 0.64, 0.08, 0.74], [
-        lane("X-----o-X-------"),
-        lane("----o-------X---"),
-        lane("x-oxx-o-x-oxx-o-"),
-        lane("------------X---"),
-      ], 38),
-      unit("bass", [520, 3.2, 0.1, 0.72, 0.8], [
-        melody("X-----x---X-----", [38, 42, 36], [4, 0, 0, 0, 0, 0, 2, 0, 0, 6]),
-      ], 38),
-      unit("pads", [0.52, 4600, 0.72, 0.78, 0.7], [
-        melody("X-------X-------", [50, 46], [8, 0, 0, 0, 0, 0, 0, 0, 8]),
-      ], 50),
-      unit("lead", [0.26, 3800, 0.68, 0.74, 0.58], [
-        melody("--X---------X---", [69, 74], [1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5]),
+        lane("--x---x---x---x-"),
+        lane("----X-------X---"),
+      ], 33),
+      unit("bass", [1100, 6.5, 0.25, 0.34, 0.8], [
+        melody("--X---X---X---X-", [33, 33, 37, 40]),
+      ], 33),
+      unit("pads", [0.52, 5200, 0.04, 0.48, 0.68], [
+        melody("X---X---X---X---", [45, 50, 52, 45], Array(16).fill(4)),
+      ], 45),
+      unit("lead", [0.72, 6800, 0.3, 0.4, 0.66], [
+        melody("X-x-X-x-X-x-X-x-", [69, 73, 76, 73, 71, 73, 78, 76]),
       ], 69),
     ]),
-    patch("chrome-jungle", "CHROME JUNGLE", "FUTURE BREAKS · G DORIAN", 152, 0.04, [
-      unit("drums", [0.88, 0.72, 0.32, 0.32, 0.86], [
-        lane("X--X----X-X-----"),
-        lane("----X--o----X--X"),
-        lane("xXoxxXoxxXoxxXox"),
-        lane("-------X-------X"),
-      ], 31),
-      unit("bass", [1420, 11.8, 0.44, 0.3, 0.78], [
-        melody("X-xX--x-X-xX--x-", [31, 31, 34, 38, 31, 39, 36, 34, 31, 29]),
-      ], 31),
-      unit("pads", [0.84, 6200, 0.04, 0.36, 0.56], [
-        melody("--X---X---X---X-", [55, 58, 53, 60], [1, 0, 2, 0, 0, 2, 0, 0, 2, 0, 0, 2, 0, 0, 2]),
-      ], 55),
-      unit("lead", [0.8, 7200, 0.46, 0.3, 0.62], [
-        melody("X-x-Xx-X-xX-x-Xx", [62, 65, 69, 72, 70, 67, 65, 63, 62, 65, 70, 74, 72, 69, 67, 65]),
-      ], 62),
+    patch("velvet-tide", "DESERT MIRAGE", "ARABIAN GROOVE · D HIJAZ", 96, 0.12, [
+      unit("drums", [0.48, 0.3, 0.55, 0.12, 0.78], [
+        lane("X--x----X--x----"),
+        lane("----X-----o-X---"),
+        lane("x-o-x-x-o-x-x-o-"),
+        lane("------X-------X-"),
+      ], 38),
+      unit("bass", [620, 3.8, 0.12, 0.7, 0.76], [
+        melody("X-----x-X-------", [38, 38, 33]),
+      ], 38),
+      unit("pads", [0.9, 2800, 0.6, 0.82, 0.58], [
+        melody("X-------X-------", [50, 45], Array(16).fill(8)),
+      ], 50),
+      unit("lead", [0.34, 4200, 0.55, 0.64, 0.62], [
+        melody("XxX--XxXXx-Xx-Xx", [74, 75, 78, 79, 78, 75, 81, 82, 85, 82, 81, 79]),
+      ], 74),
+    ]),
+    patch("chrome-jungle", "SAHEL PULSE", "WEST AFRICAN GROOVE · E PENTATONIC", 126, 0.18, [
+      unit("drums", [0.56, 0.24, 0.5, 0.22, 0.86], [
+        lane("X--X--X---X-X---"),
+        lane("--X-X---X-X---X-"),
+        lane("xXxXxXxXxXxXxXxX"),
+        lane("---X--X---X----X"),
+      ], 40),
+      unit("bass", [680, 4.2, 0.16, 0.58, 0.74], [
+        melody("X--x--X-x---X---", [40, 43, 45, 38, 43]),
+      ], 40),
+      unit("pads", [0.18, 2400, 0.08, 0.4, 0.38], [
+        melody("X-----x-X-------", [52, 55, 50], Array(16).fill(2)),
+      ], 52),
+      unit("lead", [0.42, 4800, 0.28, 0.46, 0.54], [
+        melody("X-x-X---x-X-x---", [76, 79, 81, 83, 86, 83]),
+      ], 76),
     ]),
   ];
 }

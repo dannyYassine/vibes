@@ -16,7 +16,7 @@ describe("Groovebox feature", () => {
     const session = service.getSession();
 
     expect(session.patches).toHaveLength(3);
-    expect(session.currentPatch.name).toBe("NEON DISTRICT");
+    expect(session.currentPatch.name).toBe("SKYLINE");
     expect(new Set(session.patches.map((patch) => patch.tempo)).size).toBe(3);
     for (const unit of session.currentPatch.units) {
       expect(unit.patterns.every((pattern) => pattern.length === 16)).toBe(true);
@@ -30,7 +30,7 @@ describe("Groovebox feature", () => {
 
     const session = service.selectPatch("velvet-tide");
 
-    expect(session.currentPatch.name).toBe("VELVET TIDE");
+    expect(session.currentPatch.name).toBe("DESERT MIRAGE");
     expect(session.currentPatch.tempo).not.toBe(originalTempo);
     expect(setup.fakes.audio.patch?.tempo).toBe(session.currentPatch.tempo);
     expect(setup.fakes.audio.playing).toBe(true);

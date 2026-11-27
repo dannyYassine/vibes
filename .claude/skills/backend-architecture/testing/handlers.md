@@ -4,7 +4,7 @@
 
 ## Rule
 
-Do not test handlers in isolation. Their behaviour is covered by the usecase integration test that triggers them. When `CreateUserUseCase` integration test passes and asserts a welcome email was sent, the `UserSendWelcomeEmailHandler` is implicitly tested.
+Do not test handlers in isolation. Their behaviour is covered by the usecase integration test that triggers them. When `CreateUserUserUseCase` integration test passes and asserts a welcome email was sent, the `UserSendWelcomeEmailHandler` is implicitly tested.
 
 ## Why Not Test Handlers Directly
 

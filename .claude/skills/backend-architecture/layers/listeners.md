@@ -24,11 +24,11 @@ Listeners are fire-and-observe — the caller does not expect a response.
 ```typescript
 class UserRegisteredListener {
   constructor(
-    private readonly onboardUserUseCase: OnboardUserUseCase,
+    private readonly onboardUserUseCase: OnboardUserUserUseCase,
   ) {}
 
   async handle(event: UserRegisteredEvent): Promise<void> {
-    const dto = new OnboardUserDto(event.user.id, event.user.email);
+    const dto = new OnboardUserUserDto(event.user.id, event.user.email);
     await this.onboardUserUseCase.execute(dto);
   }
 }
@@ -40,12 +40,12 @@ Laravel equivalent — listener class registered in `EventServiceProvider`:
 class UserRegisteredListener
 {
     public function __construct(
-        private OnboardUserUseCase $onboardUserUseCase,
+        private OnboardUserUserUseCase $onboardUserUseCase,
     ) {}
 
     public function handle(UserRegistered $event): void
     {
-        $dto = new OnboardUserDto(
+        $dto = new OnboardUserUserDto(
             $event->user->id,
             $event->user->email
         );
@@ -95,9 +95,9 @@ protected $listen = [
 |---|---|
 | `handle` calling a repository directly | Route through a usecase |
 | `handle` with business logic (`if/else`, validation) | Move to usecase or service |
-| Listener dispatching a job | Move to a subscriber, which calls a usecase. The usecase dispatches jobs if needed. |
+| Listener dispatching a job | Move the dispatch into the usecase the listener calls |
 | Listener returning data to the caller | Return void; use a usecase if a result is needed |
-| Heavy synchronous work in listener (email, report generation) | Use a subscriber that calls a usecase which dispatches a job |
+| Heavy synchronous work in listener (email, report generation) | Call a usecase; that usecase dispatches a job |
 | One listener handling multiple events | Split into one listener per event |
 
 ## Testing

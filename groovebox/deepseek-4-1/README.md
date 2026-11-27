@@ -21,10 +21,10 @@ The instrument opens with **NEON DISTRICT** loaded. Press **PLAY** (or <kbd>Spac
 | --- | --- | --- |
 | **DRUMS** | 4-voice drum computer: kick, snare, hat, perc | tune, decay, tone, drive |
 | **BASS** | dual-osc + sub bass with resonant filter envelope | cutoff, resonance, decay, drive |
-| **PADS** | polyphonic detuned chord engine (min7 → min11 voicings) | cutoff, attack, release, space |
-| **LEAD** | detuned saw/square lead into a tempo-synced delay | cutoff, resonance, decay, delay |
+| **PADS** | supersaw chord engine (sus2, min7 → min11 voicings) | cutoff, attack, release, space |
+| **LEAD** | wide supersaw pluck lead into a tempo-synced delay | cutoff, resonance, decay, delay |
 
-All four units share one 16-step clock, global tempo and swing. Each unit has a 16-step pattern, mute and audition. Pattern edits, sound edits and tempo are remembered per patch for the session.
+All four units share one 16-step clock, global tempo and swing. Each unit has a 16-step pattern, mute and audition. The melodic buses are ducked from the kick for that progressive-house/trance pump. Pattern edits, sound edits and tempo are remembered per patch for the session.
 
 ### Playing
 
@@ -40,11 +40,11 @@ All four units share one 16-step clock, global tempo and swing. Each unit has a 
 
 ## Patches
 
-1. **NEON DISTRICT** — 124 BPM, A minor. Four-on-the-floor, offbeat hats, rolling sub and a rain-slick minor-9 pad bed.
-2. **GLASS RIVER** — 84 BPM, D minor. Sparse kick, brushed ghosts, long-attack minor-11 chords and a delay-soaked glass lead.
-3. **RUST FACTORY** — 138 BPM, E Phrygian. Broken-machine kick, detuned hats, acid-filter bass and a metallic lead sequence.
+1. **NEON DISTRICT** — 128 BPM, A major. Uplifting progressive/trance: four-on-the-floor, offbeat hats, sidechained supersaw sus2 chords over A–E–F♯–D, a rolling root bass and an original anthem lead.
+2. **GLASS RIVER** — 126 BPM, D minor. Melodic trance: big minor-9 chords over D–B♭–F–C, a pumping low end and a high, delay-soaked lead arc.
+3. **RUST FACTORY** — 134 BPM, E Phrygian. Dark trance: four-on-the-floor kick, 16th hats, acid-filter bass, minor-7 stabs and a metallic lead sequence.
 
-Each patch stores all four patterns, every synth parameter, master volume, swing and tempo. Switching rewrites the whole instrument instantly, even mid-bar.
+Each patch stores all four patterns, every synth parameter, master volume, swing, tempo and sidechain amount. Switching rewrites the whole instrument instantly, even mid-bar. The melodies are original genre-inspired compositions, not recreations of existing tracks.
 
 ## Architecture
 
