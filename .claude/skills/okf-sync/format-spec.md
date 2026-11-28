@@ -1,100 +1,141 @@
-# OKF Format Specification (v0.1 + v0.2)
+# OKF Format Specification (v0.3, agent-first)
 
-Reference: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
+Reference (current OKF v0.3): https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
+
+Legacy Google Cloud reference (deprecated; points to the current spec): https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md
 
 ## Bundle Structure
 
 ```
-path/to/.okf/
-  index.md              # Bundle root. MAY carry okf_version in frontmatter.
-  log.md                # Update history. Reverse-chronological ## YYYY-MM-DD entries.
-  <section>/            # Concept group (archictecture, features, shared, requirements).
+<project>/.okf/
+  index.md              # Bundle root. MAY carry okf_version, title, description, license.
+  log.md                # Update history. No frontmatter. Reverse-chronological.
+  <section>/
     index.md            # Directory listing. NO frontmatter.
-    <concept>.md        # Leaf document. MUST have YAML frontmatter with non-empty type.
+    <concept>.md        # Leaf concept. MUST have YAML frontmatter with non-empty type.
+  features/
+    index.md            # Plain listing. NO frontmatter.
+    <module>/
+      index.md          # Plain listing. NO frontmatter.
+      feature.md        # Feature concept. Frontmatter required.
+  shared/
+    data-models/
+    references/
 ```
 
-## Reserved Filenames
+Reserved filenames at any level: `index.md`, `log.md`. They are never concepts.
 
-| Filename | Purpose | Frontmatter |
-|---|---|---|
-| `index.md` | Directory listing, progressive disclosure | NOT allowed (except bundle root MAY carry `okf_version`) |
-| `log.md` | Update history | NOT allowed |
+## Frontmatter — Required
 
-## Frontmatter Fields — Required
-
-| Field | Always? | Type | Description |
+| Field | Where | Type | Notes |
 |---|---|---|---|
-| `okf_version` | bundle-root index.md only | string | e.g. "0.1" or "0.2" |
-| `type` | Every leaf .md | string | Concept classifier. Not registered centrally. |
+| `okf_version` | Bundle-root `index.md` | string | `"0.3"` |
+| `type` | Every concept | string | Non-empty. Not registered centrally. |
 
-## Frontmatter Fields — Recommended (v0.1)
+## Frontmatter — Agent-First Contract
 
-| Field | Type | Description |
+| Field | Type | Rule |
 |---|---|---|
-| `title` | string | Human-readable display name |
-| `description` | string | One-sentence summary |
-| `tags` | list | Lowercase, hyphenated, YAML list `[tag1, tag2]` |
-| `timestamp` | ISO 8601 | When doc was created/updated. Format: `YYYY-MM-DDTHH:MM:SSZ` |
-| `modules` | list | Feature module directory names under `modules/` that this doc narrates (e.g. `chat`). Required on code-narrating docs. |
-
-## Frontmatter Fields — Extended (v0.2)
-
-| Field | Type | Description |
-|---|---|---|
-| `generated` | `{ by: <actor>, at: <ISO 8601> }` | Who wrote this and when. Supersedes `timestamp`. |
-| `verified` | `[{ by: <actor>, at: <ISO 8601> }]` | Who confirmed content against sources. |
-| `status` | `draft | stable | deprecated` | Lifecycle stage. Default: stable. |
-| `stale_after` | `YYYY-MM-DD` | Absolute expiry date. |
-| `sources` | `[{ id, resource, title, ... }]` | Materials the concept derives from. |
+| `title` | string | Short display name. |
+| `description` | string | One sentence; used by indexes and retrieval. |
+| `tags` | list | Lowercase, hyphenated. |
+| `status` | `draft \| stable \| deprecated` | Default `stable`. Unknown values are not stable. |
+| `generated` | `{ by, at }` | Required in this bundle. `by` is an actor; `at` is RFC 3339 UTC. |
+| `verified` | `[{ by, at }]` | Optional. Only for real human or process checks. |
+| `superseded_by` | path | Only with `status: deprecated`. |
+| `modules` | list | Module directory names under `modules/`. Required on code-narrating concepts. |
+| `sources` | list | Optional provenance; `resource` is required per entry. |
+| `stale_after` | timestamp | Optional absolute instant. |
 
 ### Actor Convention
 
-| Format | Example |
-|---|---|
-| `<producer>/<version>` | `okf-updater/v1`, `reference_agent/gemini-2.5-pro` |
-| `human:<id>` | `human:ahormati` |
-| `process:<id>` | `process:finance-nightly` |
+| Form | Example | Meaning |
+|---|---|---|
+| `<producer>/<version>` | `okf-sync/v3` | Agent or tool |
+| `human:<id>` | `human:ahormati` | Person; the only human-reviewed tier |
+| `team:<id>` | `team:platform` | Group; non-human for trust |
+| `process:<id>` | `process:nightly` | Automated process |
 
-## Cross-Reference Links
+## Trust Rules
 
-- Bundle-relative (recommended): `/section/file.md`
-- Relative: `./sibling.md` or `../other.md`
-- Broken links tolerated (may represent not-yet-written knowledge)
+- No `verified` → unverified.
+- `verified` by non-`human:` actors → machine-confirmed.
+- `verified` by `human:<id>` → human-reviewed.
+- A verification event is current only when `at >= generated.at`.
+- Do not add `verified` just to make a concept look trustworthy.
+
+## Body Rules
+
+- CommonMark plus GFM tables and `[^label]` footnotes.
+- Prefer structure: headings, tables, fenced code, short lists.
+- No required sections. Conventional headings: `# Schema`, `# Examples`, `# Computation`.
+- Agent-first content: paths, symbols, signatures, contracts, failure modes, invariants, extension points.
+- Do not copy large code blocks; link to the source path and name the symbols.
+- Do not restate docstrings or narrate line by line.
+
+## Link Conventions
+
+- Sibling: `[Use case](use-case.md)`.
+- Cross-section: `[Pipeline graph](/architecture/pipeline-graph.md)`.
+- Bundle-relative links start with `/`; relative links resolve from the file's directory.
+- Broken links are tolerated by OKF but should be fixed here.
+- Code paths in prose use backticks, not links.
 
 ## Index Files
 
-No frontmatter. Markdown body with section headings and bullet links:
+Subdirectory `index.md` has no frontmatter:
 
-```
+```markdown
 # Section Title
-* [Concept](concept.md) — description from frontmatter
+
+* [Concept](concept.md) - description from the concept's frontmatter
+* [Subdirectory](subdir/) - short description
+```
+
+Bundle-root `index.md` MAY have frontmatter:
+
+```yaml
+---
+okf_version: "0.3"
+title: openeng
+description: Agent-maintained knowledge bundle for openeng.
+---
 ```
 
 ## Log Files
 
-No frontmatter. Reverse-chronological date entries:
+No frontmatter. Newest date first:
 
-```
-## YYYY-MM-DD
-* **Update**: path — reason
-```
+```markdown
+# Update Log
 
-## Tags
+## 2026-11-27
 
-Lowercase, hyphenated. In YAML list syntax:
-
-```yaml
-tags: [architecture, domain, usecase, api, job, external-comm, reference, requirement, feature]
+* **Creation**: Established the bundle.
+* **Update**: Documented the pipeline graph.
 ```
 
-## Observed Project-Specific Conventions
+Date headings MUST be `YYYY-MM-DD`.
 
-| Convention | Rule |
-|---|---|
-| File extension | `.md` only |
-| Filename case | `kebab-case.md` |
-| Frontmatter field order | `type`, `title`, `description`, `tags`, `timestamp`, `modules`, then optional v0.2 fields |
-| Timestamp format | `YYYY-MM-DDTHH:MM:SSZ` (ISO 8601, UTC) |
-| Cross-references within feature dir | Relative `[doc](doc.md)` |
-| Cross-references across boundaries | Bundle-relative `/section/file.md` |
-| Section structure | Requirements → Features (with internal docs) → Shared → Architecture |
+## Persistence Shapes
+
+| Model | Artifact | Key fields |
+|---|---|---|
+| `Enrichment` | `.openeng/enrichment.json` | workspace, languages, manifests, brief, tree |
+| `Plan` | `.openeng/plan.json` | workspace, task, markdown, steps |
+| `CodeResult` | `.openeng/code-result.json` | workspace, summary, touched_files |
+| `Question` | `.openeng/questions.json` | id, phase, question, context, options, answer, status, asked_at |
+| `Run` | Postgres `runs` | phase, workspace, status, summary, started_at, finished_at |
+
+## Validation Checklist
+
+1. Root index frontmatter parses; `okf_version` is `"0.3"`.
+2. Every non-reserved `.md` has frontmatter with non-empty `type`.
+3. Every subdirectory index and `log.md` has no frontmatter.
+4. Every concept has `generated.by` and `generated.at`.
+5. No unjustified `verified`.
+6. Every code-narrating concept has `modules`.
+7. Every link resolves.
+8. Every feature mirrors a real module.
+9. `log.md` has a current entry.
+10. Deleted code is deprecated, not silently documented as live.

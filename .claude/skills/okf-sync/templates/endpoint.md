@@ -1,17 +1,34 @@
-# {Endpoint Name}
+---
+type: API Endpoint
+title: {Endpoint Name}
+description: {one-line purpose}
+tags: [api, {resource}]
+status: stable
+generated: { by: okf-sync/v3, at: "{UTC timestamp}" }
+modules: [{module-name}]
+---
 
-## Route
-{HTTP_METHOD} {/path} → {ViewClass}
+# Route
 
-## Auth
-{auth mixins, decorators, permissions}
+`{HTTP_METHOD} {/path}` → `{ViewClass}`
 
-## Flow
-1. {step 1}
-2. {step 2}
+# Auth
 
-## Response
-{response shape / status codes}
+{auth mixins, decorators, or permission classes}
 
-## Links
+# Flow
+
+1. {step}
+2. {step}
+
+# Response
+
+{response shape and status codes}
+
+# Failure Modes
+
+- {failure} → {status or error}
+
+# Related
+
 - [{Use Case}](../use-case.md)

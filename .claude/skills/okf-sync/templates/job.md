@@ -1,17 +1,30 @@
-# {Job Name}
+---
+type: Job
+title: {Job Name}
+description: {one-line purpose}
+tags: [job, scheduler]
+status: stable
+generated: { by: okf-sync/v3, at: "{UTC timestamp}" }
+modules: [{module-name}]
+---
 
-## Source
-{path to job class file}
+# Source
 
-## Schedule
+`{path/to/job.py}`
+
+# Schedule
+
 {cron expression or interval}
 
-## Functions
+# Functions
+
 - `{function_name}` — {description}
 
-## Error Handling
+# Error Handling
+
 {retry policy, DLQ, alert behavior}
 
-## Links
+# Related
+
 - [{Use Case}](../use-case.md)
-- [{External Communications}](../external-communications.md)
+- [{External Communication}](../external-communications.md)

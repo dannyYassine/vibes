@@ -1,18 +1,40 @@
-# {Use Case Name}
+---
+type: Use Case
+title: {Use Case Name}
+description: {one-line purpose}
+tags: [usecase, {domain}]
+status: stable
+generated: { by: okf-sync/v3, at: "{UTC timestamp}" }
+modules: [{module-name}]
+---
 
-## Input
-{input DTO}: {fields}
+# Input
 
-## Flow
-1. {step 1}
-2. {step 2}
-3. {step 3}
+`{InputDto}`:
 
-## Output
-{result type / return value}
+| Field | Type | Meaning |
+|---|---|---|
+| `{field}` | `{type}` | {meaning} |
 
-## Data Models
-- [{Model}](/shared/data-models/{model}.md)
+# Flow
 
-## See Also
-- [{Other Feature}](/features/{feature-dir}/index.md)
+1. {step}
+2. {step}
+
+# Output
+
+{result type, artifact, or side effect}
+
+# Errors
+
+| Error | Cause |
+|---|---|
+| `{ErrorClass}` | {cause} |
+
+# Data Models
+
+- [{Model}](/{shared}/data-models/{model}.md)
+
+# See Also
+
+- [{Feature}](index.md)

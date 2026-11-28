@@ -1,506 +1,323 @@
----
-name: okf-sync
-description: >
-  Syncs .okf/ knowledge docs after codebase changes.
-  Maps code changes to feature directories, shared models, or architecture docs.
-  Regenerates YAML frontmatter + body per OKF format spec.
-  Trigger: "update okf", "sync .okf", "refresh docs", "okf sync", after code edit.
----
+# Skill: okf-sync (agent-first, OKF v0.3)
+
+Generate and maintain a `.okf/` knowledge bundle that agents write and agents read. The bundle is a compiled artifact of the codebase, not a human handbook and not a second source of truth. Reading is handled by the `okf-first` skill; this skill writes and refreshes.
 
 ## Trigger
 
 Invoke when:
-- User says "update okf", "sync .okf", "refresh docs", "okf sync"
-- Model detects codebase change and user confirms "Update .okf docs?"
+
+- the user says "update okf", "sync .okf", "refresh docs", "okf sync", "generate .okf";
+- a code change lands and the user confirms "Update .okf docs?";
+- a new module, phase, tool, repository, or provider is added;
+- a command, env var, artifact schema, or Docker service changes.
+
+## Agent-Authored Corpus Policy
+
+1. **Agents write it; agents read it.** Do not hand-edit concepts as a one-off. Patch them from source.
+2. **Every concept is provenance-stamped.** `generated: { by: okf-sync/v3, at: "<UTC>" }`. Bump `at` on every meaningful change.
+3. **Never claim human review.** Omit `verified` unless a human actually reviewed the concept. Only a `human:<id>` verifier reaches the human-reviewed tier.
+4. **`status: stable` is the default.** Use `draft` for incomplete knowledge and `deprecated` + `superseded_by` when code is removed.
+5. **Source wins.** If prose and `src/` disagree, fix the prose. `PLAN.md` is historical and may lag; do not treat it as current.
+6. **Optimize for retrieval.** Lead with facts: paths, symbols, signatures, invariants, failure modes, extension points. Avoid tutorials and line-by-line narration.
+7. **No secrets.** Never copy API keys, `.env` values, tokens, or content the scanner intentionally skips.
+
+## Source of Truth
+
+| Knowledge | Authoritative source |
+|---|---|
+| Runtime behavior | `src/` |
+| CLI surface | `main.py`, `modules/*/commands/` |
+| Wiring | `modules/providers/`, `container.py` |
+| Environment | `config.py`, `.env.example`, `docker-compose.yml` |
+| Tests | `tests/`, `pyproject.toml` markers |
+| Historical intent | `PLAN.md` (secondary) |
+| Operator instructions | `README.md` |
+
+## Bundle Layout
+
+```
+<project>/.okf/
+  index.md                     # Bundle metadata (okf_version) + top-level map
+  log.md                       # Reverse-chronological update log
+  overview.md                  # System overview
+  maintenance.md               # Agent-only generation contract
+  architecture/                # Cross-cutting runtime and operations
+    index.md
+    <concept>.md
+  requirements/                # User-facing needs
+    index.md
+    <requirement>.md
+  features/                    # One feature per module
+    index.md                   # Plain listing, no frontmatter
+    <module>/
+      index.md                 # Plain listing, no frontmatter
+      feature.md               # The feature concept
+      use-case.md
+      service.md
+  shared/
+    data-models/
+      index.md
+      <model>.md
+    references/
+      index.md
+      <reference>.md
+```
+
+Reserved filenames at any level: `index.md`, `log.md`. Subdirectory `index.md` has no frontmatter. The bundle-root `index.md` MAY have frontmatter and SHOULD declare `okf_version: "0.3"`.
 
 ## Detection Map
 
-### Code Path → .okf/ Target
+### openeng
 
-| Source path pattern | .okf/ target | Scope |
+| Source path | `.okf/` target | Scope |
 |---|---|---|
-| `online_budget/usecases/\<feature\>/*.py` | `features/\<feature\>/use-case.md` | Feature-local |
-| `online_budget/interfaces/api/\<feature\>/*.py` | `features/\<feature\>/endpoint.md` | Feature-local |
-| `online_budget/interfaces/jobs/*.py` | `features/\<feature\>/job.md` | Feature-local |
-| `online_budget/events/*.py` | `features/\<feature\>/external-communications.md` | Feature-local |
-| `online_budget/emails/*.py` | `features/\<feature\>/external-communications.md` | Feature-local |
-| `online_budget/notifications/*.py` | `features/\<feature\>/external-communications.md` | Feature-local |
-| `online_budget/domain/*.py` | `shared/data-models/\<entity\>.md` | Cross-feature |
-| `online_budget/services/**/*.py` | `shared/references/\<service\>.md` | Cross-feature |
-| `online_budget/infrastructure/**/*.py` | `shared/references/\<impl\>.md` | Cross-feature |
-| `opencode.json`, `pyproject.toml`, `docker-compose.yml`, `Makefile` | `architecture/\<layer\>.md` | Project-level |
-| Unmatched path | Run Novel Pattern Protocol (see below) | — |
-| `<app>/modules/\<feature\>/usecases/*.py` | `features/\<feature\>/use-case.md` | Feature-local |
-| `<app>/modules/\<feature\>/delivery/*.py` | `features/\<feature\>/endpoint.md` or `architecture/entrypoint.md` | Mixed |
-| `<app>/modules/\<feature\>/services/*.py` | `shared/references/\<service\>.md` | Cross-feature |
-| `<app>/modules/\<feature\>/repositories/*.py` | `shared/references/\<impl\>.md` | Cross-feature |
-| `<app>/modules/\<feature\>/models/*.py` | `shared/data-models/\<entity\>.md` | Cross-feature |
-| `<app>/modules/\<feature\>/dtos/*.py` | `shared/data-models/\<dto\>.md` | Cross-feature |
-| `<app>/modules/\<feature\>/` (any layer) | `features/\<feature\>/` (mirrors module) | Feature-local |
+| `src/openeng/main.py` | `architecture/entrypoint.md` | Project |
+| `src/openeng/config.py`, `.env.example` | `architecture/configuration.md` | Project |
+| `src/openeng/container.py`, `modules/providers/**` | `architecture/dependency-injection.md`, `features/providers/feature.md` | Project |
+| `src/openeng/errors.py` | `architecture/error-handling.md` | Project |
+| `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `uv.lock` | `architecture/deployment.md` | Project |
+| `src/openeng/modules/agent/**` | `features/agent/`, `shared/references/deep-agent-helper.md`, `shared/data-models/agent-definition.md` | Feature + shared |
+| `src/openeng/modules/enrichment/**` | `features/enrichment/`, `shared/data-models/enrichment.md` | Feature + shared |
+| `src/openeng/modules/planning/**` | `features/planning/`, `shared/data-models/plan.md` | Feature + shared |
+| `src/openeng/modules/coding/**` | `features/coding/`, `shared/data-models/code-result.md` | Feature + shared |
+| `src/openeng/modules/pipeline/**` | `features/pipeline/`, `architecture/pipeline-graph.md`, `shared/data-models/pipeline-state.md` | Feature + architecture |
+| `src/openeng/modules/developer/**` | `features/developer/`, `shared/references/developer-interface.md`, `shared/data-models/question.md` | Feature + shared |
+| `src/openeng/modules/workspace/**` | `features/workspace/`, `shared/references/file-workspace-repository.md`, `shared/references/workspace-files-helper.md`, `shared/data-models/workspace-scan.md` | Feature + shared |
+| `src/openeng/modules/checkpoint/**` | `features/checkpoint/`, `shared/references/infrastructure-helpers.md` | Feature + shared |
+| `src/openeng/modules/runs/**` | `features/runs/`, `shared/references/infrastructure-helpers.md`, `shared/data-models/run.md` | Feature + shared |
+| `tests/**` | `architecture/testing.md` | Project |
+| `README.md` | `overview.md`, `architecture/deployment.md` | Project |
+| `PLAN.md` | `maintenance.md` known-drift note only | Secondary |
 
-### Feature Heuristic
+### Generic module pattern
 
-Resolve feature name from file path using substring matching:
-
-| Path contains | Feature directory |
-|---|---|
-| `sync`, `rbc`, `scraper` | `transaction-sync` |
-| `categoriz`, `ml`, `classify` | `categorization-engine` |
-| `review`, `approve`, `queue` | `review-queue` |
-| `dashboard`, `report`, `summary` | `dashboard-reports` |
-| Unmatched | Infer from code structure (see Novel Pattern Protocol) |
-| `modules/\<feature\>/` | \<feature\> (verbatim) |
-
-### Feature ↔ Module Derivation
-
-Features are derived from code modules; `modules/` is the source of truth.
-
-- Every feature documents exactly one module: `features/<feature>/` mirrors `modules/<feature>/`.
-- Feature name = module directory name, taken verbatim (do not invent a different feature name).
-- A feature dir without a matching `modules/<feature>/` documents nonexistent code — do not create it.
-- Creating a module creates its feature; renaming a module renames its feature; deleting a module deprecates its feature docs.
-- `modules` frontmatter on feature docs must equal the feature name.
-
-### Novel Pattern Protocol
-
-When a changed file does not match any existing Detection Map pattern, do not skip it. Instead:
-
-1. **Read the file** — understand its code structure: imports, class hierarchy, decorators, method signatures, docstrings
-2. **Classify by code patterns**:
-
-| If code looks like | .okf/ type | Template |
+| Source path pattern | `.okf/` target | Scope |
 |---|---|---|
-| Has `execute(dto)` or similar run method, calls ports/repos | Use Case | `use-case.md` |
-| Has HTTP method handler (`get`, `post`, `put`, `delete`), extends Django `View` | API Endpoint | `endpoint.md` |
-| Has `@schedule`, `@cron`, `async_task`, Q2 schedule registration | Job | `job.md` |
-| Has event class, `send_email`, `dispatch`, webhook handler | External Communication | `external-communication.md` |
-| Has dataclass, `@dataclass`, Django `Model`, Pydantic model, typed fields | Domain Entity | `data-model.md` |
-| Has abstract/ABC class, wraps external API, integrates 3rd-party service | Reference | `reference.md` |
-| Registers routes, config, DI wiring, Docker/CI config | Architecture | `architecture.md` |
-| None of the above cleanly match | Reference (most generic type) | `reference.md` |
+| `<app>/modules/<feature>/usecases/*.py` | `features/<feature>/use-case.md` | Feature |
+| `<app>/modules/<feature>/commands/*.py` | `features/<feature>/feature.md` or `architecture/entrypoint.md` | Mixed |
+| `<app>/modules/<feature>/services/*.py` | `features/<feature>/service.md` or `shared/references/<service>.md` | Feature/shared |
+| `<app>/modules/<feature>/repositories/*.py` | `shared/references/<impl>.md` | Shared |
+| `<app>/modules/<feature>/models/*.py` | `shared/data-models/<entity>.md` | Shared |
+| `<app>/modules/<feature>/dtos/*.py` | `features/<feature>/use-case.md` | Feature |
+| `<app>/modules/<feature>/helpers/*.py` | `shared/references/<helper>.md` | Shared |
+| `<app>/modules/<feature>/prompts.py` | `shared/references/prompts.md` or feature index | Shared |
+| `<app>/modules/providers/*.py` | `features/providers/feature.md`, `architecture/dependency-injection.md` | Project |
+| `<app>/tests/**` | `architecture/testing.md` | Project |
 
-3. **Determine feature membership**: Look at sibling files in the same directory. If siblings match a known feature, join it. If the directory has no known siblings, it may be a new feature.
+## Feature ↔ Module Derivation
 
-4. **For a new feature**: Create `features/<new-feature>/` dir with `index.md` + appropriate child docs based on what files exist. Check if a new requirement doc is needed. Ask user for feature name if unclear.
-
-5. **Extend the map**: Add a new row to the Detection Map section in this SKILL.md so future runs match automatically. Format:
-   ```
-   | `<path pattern>` | `<target pattern>` | `Feature-local` |
-   ```
-   Place the new row in the correct scope group (feature-local, shared, architecture).
+- `modules/` is the source of truth. Every feature documents exactly one module.
+- Feature name = module directory name, verbatim.
+- Do not create a feature for a module that does not exist.
+- Creating a module creates its feature; renaming renames it; deleting deprecates it with `superseded_by` when a replacement exists.
+- `modules` frontmatter on feature docs MUST equal the feature name.
 
 ## Workflow
 
-### Step 1: Detect Changes
+### 1. Detect changes
 
-```
+```bash
 git diff HEAD --name-only
 ```
 
-Filter to files under `online_budget/`, `opencode.json`, `pyproject.toml`, etc.
+Include untracked files under the project root. Exclude `.venv`, caches, and generated artifacts.
 
-### Step 2: Map to .okf/ Targets
+### 2. Map to targets
 
-For each changed file:
-1. Match path against Detection Map patterns
-2. If matched → resolve feature name via Feature Heuristic
-3. If unmatched → run Novel Pattern Protocol (classify, feature, extend map)
-4. Collect set of .okf/ files to update
-5. Separate into: feature-local, shared, architecture
+Match each path against the Detection Map. For unmatched files, run the Novel Pattern Protocol:
 
-### Step 3: Read Existing .okf/ Doc (if present)
+1. Read the file.
+2. Classify: use case, command, service, helper, repository, model, prompt, graph, config, test.
+3. Decide feature membership from sibling modules.
+4. Create the feature only if a module exists.
+5. Add a row to this Detection Map.
 
-Read current file. Preserve:
-- Existing YAML frontmatter values (update `timestamp` to now)
-- Existing body content as base, merge new code-derived data
-- Existing cross-references (add new ones, keep old)
+### 3. Read the existing concept
 
-If doc doesn't exist: generate from template.
+Preserve frontmatter keys, update `generated.at`, and merge body content. Do not drop unknown keys.
 
-### Step 4: Generate Doc Body
+### 4. Read the source
 
-Per-type rules below. Read source code for: class/function signatures, fields, docstrings, routes, dependencies.
+Collect signatures, constructor dependencies, public methods, side effects, failure modes, persistence format, and extension points. Do not guess.
 
-### Step 5: Update Parent Index Files
+### 5. Write the concept
 
-- New feature dir → add link in `features/index.md`
-- New shared model → add link in `shared/data-models/index.md`
-- New requirement → add link in `requirements/index.md`
-- Architecture change → verify `architecture/index.md` links
+Use the per-type rules below. Link to siblings relatively and to other sections with a leading `/`.
 
-### Step 6: Update log.md
+### 6. Update indexes and log
 
-Format:
-```
-## YYYY-MM-DD
+- New child → add it to the nearest `index.md` with the child's `description`.
+- New feature → add it to `features/index.md`.
+- Every sync → append a dated entry to `log.md`.
 
-### Step {N}: {description}
+### 7. Validate
 
-* **Created**: {path} — {reason}
-* **Updated**: {path} — {reason}
-* **Deleted**: {path} — {reason}
-```
+Run the checklist at the end. Fix every broken link and every missing `type` or `modules`.
 
-### Step 7: Validate
+## Frontmatter Contract
 
-Run validation checks (see Validation section below).
-
-## Per-Type Rules
-
-### 1. Architecture Doc
-
-```
+```yaml
 ---
-type: Architecture
-title: {Layer Name}
-description: {from docstring or purpose}
-tags: [architecture, {layer-name}]
-timestamp: {now}
-modules:
-  - {module-name}
+type: Architecture | Feature | Use Case | Reference | Domain Entity | Requirement | Playbook
+title: Short display name
+description: One sentence an index can show
+tags: [lowercase, hyphenated]
+status: stable              # draft | stable | deprecated
+generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+modules: [module-name]      # required on code-narrating concepts
 ---
-
-# {Title}
-
-## Location
-{source dir path relative to project root}
-
-## Dependency Rule
-{what this layer may import / depends on}
-
-## Sub-packages
-{bullet list of subdirectories and key files}
-
-## Key Design Decisions
-{from docstrings, comments, or PR descriptions}
 ```
-
-### 2. Requirement Doc
-
-```
----
-type: Requirement
-title: {ShortName}
-description: {one-line user-facing need}
-tags: [requirement, {domain}]
-timestamp: {now}
----
-
-# {Title}
-
-## Description
-{full requirement statement}
-
-## Acceptance Criteria
-{numbered list of pass/fail conditions}
-
-## Priority
-{critical | high | medium | low}
-
-## Stakeholder
-{who requested this}
-
-## Features
-- [{Feature Name}](/features/{feature-dir}/index.md)
-```
-
-### 3. Feature Index Doc
-
-```
----
-type: Feature
-title: {FeatureName}
-description: {one-line feature purpose}
-tags: [feature, {domain}]
-timestamp: {now}
----
-
-# {Title}
-
-## Fulfills Requirements
-- [{Requirement Name}](/requirements/{requirement}.md)
-
-## Contents
-- [Use Case](use-case.md)
-- [Endpoint](endpoint.md)  (if exists)
-- [Job](job.md)  (if exists)
-- [External Communications](external-communications.md)  (if exists)
-
-## Shared Models Used
-- [{Model}](/shared/data-models/{model}.md)
-
-## References
-- [{Ref}](/shared/references/{ref}.md)
-```
-
-### 4. Use Case Doc
-
-```
----
-type: Use Case
-title: {UseCaseName}
-description: {from class docstring or module docstring}
-tags: [usecase, {domain}]
-timestamp: {now}
-modules:
-  - {module-name}
----
-
-# {Title}
-
-## Input
-{input DTO class, fields}
-
-## Flow
-{numbered steps from execute() method or similar}
-
-## Output
-{result type / return value}
-
-## Data Models
-- [{Model}](/shared/data-models/{model}.md)
-
-## See Also
-- [{Other Feature}](/features/{feature-dir}/index.md) (chained features)
-```
-
-### 5. Endpoint Doc
-
-```
----
-type: API Endpoint
-title: {EndpointName}
-description: {from view docstring}
-tags: [api, {resource}]
-timestamp: {now}
-modules:
-  - {module-name}
----
-
-# {Title}
-
-## Route
-{HTTP_METHOD} {/path} → {ViewClass}
-
-## Auth
-{auth mixins, decorators, or permission classes}
-
-## Flow
-{numbered steps from view method}
-
-## Response
-{response shape / status codes}
-
-## Links
-- [{Use Case}](../use-case.md)
-```
-
-### 6. Job Doc
-
-```
----
-type: Job
-title: {JobName}
-description: {from job docstring}
-tags: [job, scheduler]
-timestamp: {now}
-modules:
-  - {module-name}
----
-
-# {Title}
-
-## Source
-{path to job class file}
-
-## Schedule
-{cron expression or interval}
-
-## Functions
-{bullet list of methods / tasks with descriptions}
-
-## Error Handling
-{retry policy, DLQ, alert behavior}
-
-## Links
-- [{Use Case}](../use-case.md)
-- [{External Communications}](../external-communications.md)
-```
-
-### 7. External Communication Doc
-
-```
----
-type: External Communication
-title: {CommunicationName}
-description: {from class/docstring}
-tags: [external-comm, {event|email|webhook|notification}]
-timestamp: {now}
-modules:
-  - {module-name}
----
-
-# {Title}
-
-## Direction
-{inbound | outbound | bidirectional}
-
-## Trigger / Source
-{what initiates this — event class, webhook endpoint, cron, user action}
-
-## Schema / Payload
-| Field | Type | Description |
-|---|---|---|
-{from dataclass/pydantic fields or email template vars}
-
-## Handlers / Consumers
-{list of listeners, subscribers, senders}
-
-## Error / Retry
-{retry policy, DLQ, fallback behavior}
-
-## Links
-- [{Use Case}](../use-case.md)
-- [{Job}](../job.md)
-```
-
-### 8. Data Model Doc
-
-```
----
-type: Domain Entity
-title: {EntityName}
-description: {from class or module docstring}
-tags: [domain, {entity-name}]
-timestamp: {now}
-modules:
-  - {module-name}
----
-
-# {Title}
-
-## Fields
-| Field | Type | Notes |
-|---|---|---|
-{from dataclass fields or Django model fields}
-
-## Domain File
-{path to Python file}
-
-## ORM Schema
-| Column | Type | Constraints |
-|---|---|---|
-{from Django model Meta / SQL schema}
-
-## Used By
-- [{Feature}](/features/{feature-dir}/index.md)
-```
-
-### 9. Reference Doc
-
-```
----
-type: Reference
-title: {ServiceName}
-description: {from module docstring}
-tags: [reference, {service-name}]
-timestamp: {now}
-modules:
-  - {module-name}
----
-
-# {Title}
-
-## Source
-{path}
-
-## Details
-{flow / expected headers / key design / implementation details}
-
-## Used By
-- [{Feature}](/features/{feature-dir}/index.md)
-```
-
-## Link Conventions
-
-- Feature-local docs link to siblings via relative path: `[Use Case](use-case.md)`
-- Feature docs link upward to requirements: `/requirements/{req}.md`
-- Feature docs link outward to shared: `/shared/data-models/{model}.md`
-- Architecture docs link to features: `/features/{feature}/index.md`
-- Shared docs link to features: `/features/{feature}/index.md`
-
-Use bundle-relative paths starting with `/` for cross-boundary links (stable under move). Use relative `./` for sibling links inside same dir.
-
-## Module Metadata (`modules` frontmatter)
-
-Bridges docs ↔ source modules: a doc carrying `modules` tells an AI exactly which source files it narrates — the "why does this file exist" answer.
 
 Rules:
 
-1. **Required** on every leaf doc that narrates code: Use Case, API Endpoint, Job, External Communication, Domain Entity (Data Model), Reference, Architecture.
-2. **Value** = YAML list of feature module directory names under `modules/` that the doc narrates. Example: `modules: [chat]`. Multiple modules sharing one doc are listed together (grouping expected).
-3. **Exempt**: Requirement docs (product-level, no code), Feature index docs (aggregators; code covered by child docs), and project-level infra/config docs (e.g. `architecture/deployment.md`).
-4. **Module name** = the directory under `modules/<feature>/`, matching Detection Map feature resolution (e.g. `chat`).
-5. **Refresh on every sync**: when a doc's module membership changes (module added to grouped doc, module renamed), update `modules` alongside body.
-6. **Position**: after `timestamp`, before any v0.2 fields. Per-type frontmatter templates above include it.
+- `type` is required and non-empty.
+- `generated.by` and `generated.at` are required in this bundle.
+- `verified` is optional and only for real human or process checks.
+- `superseded_by` is a bundle-relative path and only with `status: deprecated`.
+- `modules` names directories under `modules/`, not import paths.
+- Unknown extension keys are allowed; keep them on rewrite.
 
-Example:
+## Per-Type Rules
 
+### Architecture
+
+```markdown
+# Location
+# Responsibility
+# Flow
+# Contracts
+# Failure Modes
+# Invariants
+# Extension Points
+# Related
 ```
----
-type: Reference
-title: Coding Tools
-modules:
-  - chat
----
+
+Cover entrypoint, layers, DI, agent runtime, pipeline graph, persistence, configuration, deployment, testing, security, and errors. Name exact files and symbols.
+
+### Use Case
+
+```markdown
+# Input        (DTO class and fields)
+# Flow         (numbered execute path)
+# Output       (return type and artifact)
+# Errors       (error class -> cause)
+# Data Models  (links)
+# See Also     (links)
 ```
 
-## Blast Radius Rules
+### Reference
 
-| Change scope | Files to update | Cascade |
+```markdown
+# Source
+# Constructor / Signature
+# Details
+# Failure Behavior
+# Used By
+# Related
+```
+
+Use for helpers, repositories, SDK wrappers, prompts, foundation classes, and service-helper contracts.
+
+### Domain Entity
+
+```markdown
+# Fields       (table: field, type, default, notes)
+# Domain File
+# Persistence  (to_database / from_database, JSON shape)
+# Invariants
+# Used By
+```
+
+Include a `# Schema` heading when the entity maps to a table or JSON artifact.
+
+### Feature concept (`features/<module>/feature.md`)
+
+```markdown
+# Purpose
+# Flow
+# Code         (layer -> path table)
+# Inputs and Outputs
+# Failure Behavior
+# Extension Points
+# Contents     (links to use case, service, models, references)
+# Fulfills Requirements
+# Related
+```
+
+### Feature directory index (`features/<module>/index.md`)
+
+Plain listing, no frontmatter:
+
+```markdown
+# <Module>
+
+* [<Module> feature](feature.md) - {description}
+* [Use case](use-case.md) - {description}
+* [Service](service.md) - {description}
+```
+
+### Requirement
+
+```markdown
+# Description
+# Acceptance Criteria
+# Priority
+# Stakeholder
+# Features
+```
+
+Requirements are user-facing. Do not describe implementation details unless they are acceptance criteria.
+
+### Playbook
+
+```markdown
+# Purpose
+# Trigger
+# Steps
+# Validation
+# Known Drift
+```
+
+Use for maintenance contracts and operational procedures.
+
+## Link Conventions
+
+- Sibling: `[Use case](use-case.md)`.
+- Cross-section: `[Pipeline graph](/architecture/pipeline-graph.md)`.
+- Code paths in prose: backticks, not links.
+- Broken links are tolerated by OKF but should be fixed in this bundle.
+- Link text should name the target concept, not "here".
+
+## Blast Radius
+
+| Change | Update | Cascade |
 |---|---|---|
-| Feature-local (use case, endpoint, job, event) | 1 doc in feature dir | No cascade outside feature |
-| Shared data model | 1 doc in `shared/data-models/` | All feature index docs that reference it (update timestamp only) |
-| Shared reference | 1 doc in `shared/references/` | Same as above |
-| Architecture | 1 doc in `architecture/` | No cascade |
-| New feature | New dir + all child docs + `features/index.md` | New requirement link if applicable |
-| New pattern (unmatched file type) | Classify via Novel Pattern Protocol, create doc + extend Detection Map | Add pattern row to this SKILL.md |
-| New requirement | 1 doc in `requirements/` + `requirements/index.md` | Feature index link |
-| Deleted code | Mark doc `status: deprecated` + update `timestamp` | Flag for removal in log.md |
-
-## GitHub SPEC Link
-
-Full OKF specification (Google Knowledge Catalog):
-https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
-
-Reference for conformance:
-- Every non-index .md file MUST have parseable YAML frontmatter
-- `type` field MUST be non-empty
-- Cross-references MUST be bundle-relative paths
-- Index files MUST NOT have frontmatter
-- `log.md` uses reverse-chronological `## YYYY-MM-DD` headings
-
-## v0.1 → v0.2 Field Mapping
-
-| v0.1 | v0.2 replacement | Migration |
-|---|---|---|
-| `timestamp` | `generated: { by, at }` | Keep timestamp, add generated with `by: human:agent` or `by: okf-updater/v1` |
-| (none) | `verified` | Optional, add when human confirms |
-| (none) | `status` | Add `status: stable` as default |
-| (none) | `stale_after` | Optional, add for time-sensitive docs |
-| (none) | `sources` | Optional, add for externally-derived docs |
-
-Current `okf_version: "0.1"` in `index.md` — upgrade to `"0.2"` when ready.
+| Phase service or prompt | `features/<phase>/` | `shared/references/prompts.md`, `architecture/agent-runtime.md` |
+| Data model or artifact schema | `shared/data-models/<model>.md` | Feature docs that use it, `architecture/persistence.md` |
+| Helper or repository | `shared/references/<impl>.md` | Feature docs that use it |
+| Provider or wiring | `features/providers/feature.md` | `architecture/dependency-injection.md`, `architecture/entrypoint.md` |
+| CLI command | `architecture/entrypoint.md` | Feature index, `README.md` |
+| Env var or default | `architecture/configuration.md` | `architecture/deployment.md`, feature docs |
+| Docker or Compose | `architecture/deployment.md` | `architecture/configuration.md` |
+| Test layout or marker | `architecture/testing.md` | `maintenance.md` known drift |
+| New module | `features/<module>/` + `features/index.md` | `overview.md`, `requirements/index.md` |
+| Deleted module | `status: deprecated` + `superseded_by` | `features/index.md`, `log.md` |
 
 ## Validation
 
-After all writes, verify:
+1. Bundle-root `index.md` frontmatter parses and declares `okf_version: "0.3"`.
+2. Every non-reserved `.md` has parseable YAML frontmatter with non-empty `type`.
+3. Every subdirectory `index.md` and `log.md` has no frontmatter.
+4. Every concept has `generated.by` and `generated.at`.
+5. No `verified` entry unless a real human or process verified it.
+6. Every code-narrating concept has non-empty `modules`.
+7. Every link resolves to an existing file in the bundle.
+8. Every feature mirrors a real module; no orphan feature directories.
+9. `log.md` has a dated entry for this sync.
+10. No deleted code has a live concept; deprecate it instead.
 
-1. Every `.md` under `.okf/` except `index.md` and `log.md` has parseable YAML frontmatter
-2. Every frontmatter has non-empty `type`
-3. Every feature index links to its requirement (if declared)
-4. Every shared model has at least one "Used By" link (or warn orphan)
-5. Every cross-ref link resolves (file exists at path)
-6. `log.md` has entry for this update
-7. No stale docs for deleted code — if found, set `status: deprecated`
-8. Every code-narrating leaf doc (Use Case, API Endpoint, Job, External Communication, Domain Entity, Reference, Architecture) has non-empty `modules` naming directories under `modules/` (per Module Metadata rules; exempt docs warned)
+## Spec
+
+Current OKF v0.3 spec: https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md
+
+Legacy Google Cloud spec (deprecated; points to the current spec): https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md

@@ -1,17 +1,38 @@
-# {Entity Name}
+---
+type: Domain Entity
+title: {Entity Name}
+description: {one-line purpose}
+tags: [domain, {entity-name}]
+status: stable
+generated: { by: okf-sync/v3, at: "{UTC timestamp}" }
+modules: [{module-name}]
+---
 
-## Fields
-| Field | Type | Notes |
-|---|---|---|
-| {field} | {type} | {notes} |
+# Fields
 
-## Domain File
-{path to Python file}
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| `{field}` | `{type}` | `{default}` | {notes} |
 
-## ORM Schema
+# Domain File
+
+`{path/to/model.py}`
+
+# Persistence
+
+- `to_database()` → {shape}
+- `from_database(row)` → {behavior}
+
+# Schema
+
 | Column | Type | Constraints |
 |---|---|---|
-| {column} | {type} | {constraints} |
+| `{column}` | `{type}` | `{constraints}` |
 
-## Used By
-- [{Feature}](/features/{feature-dir}/index.md)
+# Invariants
+
+- {invariant}
+
+# Used By
+
+- [{Feature}](/{features}/{feature}/index.md)

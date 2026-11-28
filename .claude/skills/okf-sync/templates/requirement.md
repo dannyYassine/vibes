@@ -1,17 +1,33 @@
-# {Requirement Name}
+---
+type: Requirement
+title: {Requirement Name}
+description: {one-line user-facing need}
+tags: [requirement, {domain}]
+status: stable
+generated: { by: okf-sync/v3, at: "{UTC timestamp}" }
+---
 
-## Description
+# Description
+
 {full requirement statement}
 
-## Acceptance Criteria
-1. {condition 1}
-2. {condition 2}
+# Acceptance Criteria
 
-## Priority
+1. {pass/fail condition}
+2. {pass/fail condition}
+
+# Priority
+
 {critical | high | medium | low}
 
-## Stakeholder
+# Stakeholder
+
 {who requested this}
 
-## Features
-- [{Feature Name}](/features/{feature-dir}/index.md)
+# Features
+
+- [{Feature Name}](/{features}/{feature}/index.md)
+
+# Related
+
+- [{Concept}](/{section}/{concept}.md)

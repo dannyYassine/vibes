@@ -1,10 +1,35 @@
-# {Service Name}
+---
+type: Reference
+title: {Service Name}
+description: {one-line purpose}
+tags: [reference, {service-name}]
+status: stable
+generated: { by: okf-sync/v3, at: "{UTC timestamp}" }
+modules: [{module-name}]
+---
 
-## Source
-{path}
+# Source
 
-## Details
-{flow / expected headers / key design / implementation details}
+`{path/to/file.py}`
 
-## Used By
-- [{Feature}](/features/{feature-dir}/index.md)
+# Constructor / Signature
+
+```python
+{Class}({args})
+```
+
+# Details
+
+{flow, contracts, key design, implementation details}
+
+# Failure Behavior
+
+- {failure} → {behavior}
+
+# Used By
+
+- [{Feature}](/{features}/{feature}/index.md)
+
+# Related
+
+- [{Concept}](/{section}/{concept}.md)

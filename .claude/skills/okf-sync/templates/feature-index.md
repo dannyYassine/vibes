@@ -1,16 +1,5 @@
 # {Feature Name}
 
-## Fulfills Requirements
-- [{Requirement Name}](/requirements/{requirement}.md)
-
-## Contents
-- [Use Case](use-case.md)
-- [Endpoint](endpoint.md)
-- [Job](job.md)
-- [External Communications](external-communications.md)
-
-## Shared Models Used
-- [{Model}](/shared/data-models/{model}.md)
-
-## References
-- [{Ref}](/shared/references/{ref}.md)
+* [{Feature Name} feature](feature.md) - {one-line feature purpose}
+* [Use Case](use-case.md) - {one-line use case purpose}
+* [Service](service.md) - {one-line service purpose}
