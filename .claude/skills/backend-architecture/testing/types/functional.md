@@ -1,5 +1,9 @@
 # Functional Testing
 
+## Location
+
+Place the test next to the module that owns the delivery mechanism: `<module>/tests/`. Shared test support lives in the test-support package, not in a project-level `tests/` tree.
+
 ## Philosophy
 
 Test the delivery mechanism as a black box from the outside. Functional tests verify that the delivery mechanism correctly translates external input (HTTP request, event, job payload, CLI args) into the right DTO and passes it to the right usecase.

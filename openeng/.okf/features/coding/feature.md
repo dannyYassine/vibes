@@ -4,7 +4,7 @@ title: Coding
 description: Loads the brief and plan, runs a writable agent with the ask_developer tool, and records a summary plus touched files in code-result.json.
 tags: [feature, coding, phase, tools]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [coding]
 ---
 
@@ -67,6 +67,10 @@ The agent call is wrapped in `RunService.record("coding", workspace)`.
 - Add a code review gate: add a `review_code` node in `PipelineGraph`.
 - Improve touched-file detection: replace `PATH_PATTERN` with a filesystem diff.
 - Add shell/test execution: requires a new tool and an explicit safety gate; not in v1.
+
+# Tests
+
+- [Coding tests](tests.md) — integration coverage for writable execution and touched-file parsing.
 
 # Contents
 

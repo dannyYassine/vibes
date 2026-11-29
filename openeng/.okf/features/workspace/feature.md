@@ -4,7 +4,7 @@ title: Workspace
 description: WorkspaceFilesService owns scan policy and WorkspaceRepository owns atomic JSON artifact persistence under .openeng.
 tags: [feature, workspace, scan, persistence]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [workspace]
 ---
 
@@ -55,6 +55,10 @@ Binary suffixes include images, archives, compiled artifacts, fonts, media, SQLi
 - Change skip lists or caps: `WorkspaceFilesService` and `Settings`.
 - Add an artifact: extend `WorkspaceRepository` and `FileWorkspaceRepository`.
 - Add a storage backend: implement `WorkspaceRepository` and bind it in `workspace_provider.py`.
+
+# Tests
+
+- [Workspace tests](tests.md) — unit scan policy and integration artifact round-trips.
 
 # Contents
 

@@ -9,6 +9,7 @@ Invoke when:
 - the user says "update okf", "sync .okf", "refresh docs", "okf sync", "generate .okf";
 - a code change lands and the user confirms "Update .okf docs?";
 - a new module, phase, tool, repository, or provider is added;
+- a test file is added or moved; module-level tests live under `src/openeng/modules/<module>/tests/`;
 - a command, env var, artifact schema, or Docker service changes.
 
 ## Agent-Authored Corpus Policy
@@ -29,7 +30,7 @@ Invoke when:
 | CLI surface | `main.py`, `modules/*/commands/` |
 | Wiring | `modules/providers/`, `container.py` |
 | Environment | `config.py`, `.env.example`, `docker-compose.yml` |
-| Tests | `tests/`, `pyproject.toml` markers |
+| Tests | `src/openeng/modules/*/tests/`, `src/openeng/testing/`, `pyproject.toml` markers |
 | Historical intent | `PLAN.md` (secondary) |
 | Operator instructions | `README.md` |
 
@@ -54,6 +55,7 @@ Invoke when:
       feature.md               # The feature concept
       use-case.md
       service.md
+      tests.md                 # Module-level test suite
   shared/
     data-models/
       index.md
@@ -85,7 +87,8 @@ Reserved filenames at any level: `index.md`, `log.md`. Subdirectory `index.md` h
 | `src/openeng/modules/workspace/**` | `features/workspace/`, `shared/references/file-workspace-repository.md`, `shared/references/workspace-files-helper.md`, `shared/data-models/workspace-scan.md` | Feature + shared |
 | `src/openeng/modules/checkpoint/**` | `features/checkpoint/`, `shared/references/infrastructure-helpers.md` | Feature + shared |
 | `src/openeng/modules/runs/**` | `features/runs/`, `shared/references/infrastructure-helpers.md`, `shared/data-models/run.md` | Feature + shared |
-| `tests/**` | `architecture/testing.md` | Project |
+| `src/openeng/modules/<module>/tests/**` | `features/<module>/tests.md` + `architecture/testing.md` | Feature + project |
+| `src/openeng/testing/**` | `architecture/testing.md` + `features/providers/tests.md` | Project |
 | `README.md` | `overview.md`, `architecture/deployment.md` | Project |
 | `PLAN.md` | `maintenance.md` known-drift note only | Secondary |
 
@@ -102,7 +105,8 @@ Reserved filenames at any level: `index.md`, `log.md`. Subdirectory `index.md` h
 | `<app>/modules/<feature>/helpers/*.py` | `shared/references/<helper>.md` | Shared |
 | `<app>/modules/<feature>/prompts.py` | `shared/references/prompts.md` or feature index | Shared |
 | `<app>/modules/providers/*.py` | `features/providers/feature.md`, `architecture/dependency-injection.md` | Project |
-| `<app>/tests/**` | `architecture/testing.md` | Project |
+| `<app>/modules/<module>/tests/**` | `features/<module>/tests.md` | Feature |
+| `<app>/testing/**` | `architecture/testing.md` | Project |
 
 ## Feature ↔ Module Derivation
 
@@ -158,7 +162,7 @@ Run the checklist at the end. Fix every broken link and every missing `type` or 
 
 ```yaml
 ---
-type: Architecture | Feature | Use Case | Reference | Domain Entity | Requirement | Playbook
+type: Architecture | Feature | Use Case | Reference | Domain Entity | Requirement | Playbook | Test Suite
 title: Short display name
 description: One sentence an index can show
 tags: [lowercase, hyphenated]
@@ -239,10 +243,24 @@ Include a `# Schema` heading when the entity maps to a table or JSON artifact.
 # Inputs and Outputs
 # Failure Behavior
 # Extension Points
-# Contents     (links to use case, service, models, references)
+# Tests      (link to tests.md; one-line coverage summary)
+# Contents     (links to use case, service, tests, models, references)
 # Fulfills Requirements
 # Related
 ```
+
+### Test Suite (`features/<module>/tests.md`)
+
+```markdown
+# Location
+# Coverage
+| Test file | Layer | What it proves | Fakes |
+# Commands
+# Gaps
+# Related
+```
+
+Every feature with tests gets one suite concept. A test file belongs to exactly one module suite; cross-cutting harness tests (`conftest.py`, fakes, markers) live in `architecture/testing.md`. Name the actual test functions when the detail matters. Record missing coverage honestly under `# Gaps`.
 
 ### Feature directory index (`features/<module>/index.md`)
 
@@ -254,6 +272,7 @@ Plain listing, no frontmatter:
 * [<Module> feature](feature.md) - {description}
 * [Use case](use-case.md) - {description}
 * [Service](service.md) - {description}
+* [Tests](tests.md) - {description}
 ```
 
 ### Requirement
@@ -299,7 +318,7 @@ Use for maintenance contracts and operational procedures.
 | CLI command | `architecture/entrypoint.md` | Feature index, `README.md` |
 | Env var or default | `architecture/configuration.md` | `architecture/deployment.md`, feature docs |
 | Docker or Compose | `architecture/deployment.md` | `architecture/configuration.md` |
-| Test layout or marker | `architecture/testing.md` | `maintenance.md` known drift |
+| Test layout, marker, or module suite | `architecture/testing.md` + `features/<module>/tests.md` | `maintenance.md` known drift |
 | New module | `features/<module>/` + `features/index.md` | `overview.md`, `requirements/index.md` |
 | Deleted module | `status: deprecated` + `superseded_by` | `features/index.md`, `log.md` |
 
@@ -313,8 +332,9 @@ Use for maintenance contracts and operational procedures.
 6. Every code-narrating concept has non-empty `modules`.
 7. Every link resolves to an existing file in the bundle.
 8. Every feature mirrors a real module; no orphan feature directories.
-9. `log.md` has a dated entry for this sync.
-10. No deleted code has a live concept; deprecate it instead.
+9. Every feature with tests has `features/<module>/tests.md`, and every test file is listed in exactly one suite or in `architecture/testing.md`.
+10. `log.md` has a dated entry for this sync.
+11. No deleted code has a live concept; deprecate it instead.
 
 ## Spec
 

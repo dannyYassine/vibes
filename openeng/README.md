@@ -140,6 +140,8 @@ uv run pytest -m integration_db # needs the compose Postgres/Redis, see below
 uv run ruff check .
 ```
 
+Tests live next to their module: `src/openeng/modules/<module>/tests/`. Shared fakes and test wiring live in `src/openeng/testing/`; there is no project-level `tests/` directory.
+
 ```bash
 DATABASE_URL=postgresql://openeng:openeng_dev@localhost:5433/openeng \
 REDIS_URL=redis://localhost:6379/0 \

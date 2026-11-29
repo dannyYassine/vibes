@@ -4,7 +4,7 @@ title: CLI entrypoint
 description: main.py builds the DI container, registers five argparse commands, dispatches one handler, and maps domain errors to exit codes.
 tags: [architecture, cli, entrypoint, argparse]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [providers]
 ---
 
@@ -64,7 +64,7 @@ They do not scan files, call agents, or write artifacts. See [Layers](/architect
 3. Add a command under `modules/<module>/commands/` with `configure()` and `handle()`.
 4. Bind the use case and command in the module provider.
 5. Register the command in the `builders` dict in `main.py`.
-6. Add a functional CLI test in `tests/functional/test_cli.py`.
+6. Add a functional CLI test in `src/openeng/modules/providers/tests/test_cli.py`.
 
 # Related
 

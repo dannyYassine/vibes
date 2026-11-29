@@ -4,7 +4,7 @@ title: Runs
 description: RunService records one row per phase in Postgres when DATABASE_URL is set, and never fails a phase when history is unavailable.
 tags: [feature, runs, postgres, observability]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [runs]
 ---
 
@@ -60,6 +60,10 @@ No index, no migration tool, one connection per save, `_ready` cached per reposi
 - Add columns: change `SCHEMA`, `INSERT`, and `Run.to_database`.
 - Add a sink: implement `RunRepository` and bind it in `runs_provider.py`.
 - Add retention: a separate job or SQL, not in the phase path.
+
+# Tests
+
+- [Runs tests](tests.md) — unit recording/degradation and integration Postgres insert.
 
 # Fulfills Requirements
 

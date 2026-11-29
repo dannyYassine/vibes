@@ -8,8 +8,9 @@ from openeng.modules.enrichment.dtos.enrich_project_enrichment_dto import (
 from openeng.modules.enrichment.usecases.enrich_project_enrichment_use_case import (
     EnrichProjectEnrichmentUseCase,
 )
-from tests.conftest import build_test_container, seed_project
-from tests.fakes.fake_agent import FakeAgent
+from openeng.testing.container import build_test_container
+from openeng.testing.fake_agent import FakeAgent
+from openeng.testing.project import seed_project
 
 
 def test_writes_enrichment_artifact_with_detected_facts(tmp_path: Path):

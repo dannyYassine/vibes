@@ -4,7 +4,7 @@ title: Agent
 description: Agent is the only LLM entry point; AgentFactory builds phase definitions and DeepAgentHelper isolates the Deep Agents and OpenRouter SDKs.
 tags: [feature, agent, llm, deep-agents, openrouter]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [agent]
 ---
 
@@ -51,6 +51,10 @@ Agent.invoke(definition: AgentDefinition, task: str) -> str
 - Add a subagent: populate `AgentDefinition.subagents`.
 - Change model defaults: `Settings` / `OPENENG_MODEL`.
 - Change SDK behavior: `DeepAgentHelper` only.
+
+# Tests
+
+- [Agent tests](tests.md) — unit coverage for `Agent` and `DeepAgentHelper`; the live smoke test is stale.
 
 # Contents
 

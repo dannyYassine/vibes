@@ -4,7 +4,7 @@ title: Pipeline
 description: RunPipelinePipelineUseCase chains enrichment, planning, and coding through a LangGraph with interrupt-based reviews and a 10-round cap.
 tags: [feature, pipeline, langgraph, review]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [pipeline]
 ---
 
@@ -52,6 +52,10 @@ Provide one command that performs all three phases while giving the developer re
 - Change routing: `_route`.
 - Change developer transport: `PipelineService._ask`.
 - Change review cap: `MAX_REVIEW_ROUNDS`.
+
+# Tests
+
+- [Pipeline tests](tests.md) — integration coverage for reviews, auto mode, and question persistence.
 
 # Contents
 

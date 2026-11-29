@@ -13,8 +13,9 @@ from openeng.modules.planning.dtos.create_plan_planning_dto import CreatePlanPla
 from openeng.modules.planning.usecases.create_plan_planning_use_case import (
     CreatePlanPlanningUseCase,
 )
-from tests.conftest import build_test_container, seed_project
-from tests.fakes.fake_agent import FakeAgent
+from openeng.testing.container import build_test_container
+from openeng.testing.fake_agent import FakeAgent
+from openeng.testing.project import seed_project
 
 
 def test_writes_plan_with_steps_from_agent_markdown(tmp_path: Path):

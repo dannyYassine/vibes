@@ -4,7 +4,7 @@ title: Checkpoint
 description: CheckpointService hands out a Redis-backed LangGraph saver when REDIS_URL is configured, and degrades to no checkpointer with a warning.
 tags: [feature, checkpoint, redis, langgraph]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [checkpoint]
 ---
 
@@ -54,6 +54,10 @@ Redis Stack is required for RediSearch. The Compose service uses `redis/redis-st
 - Add a different saver: extend `CheckpointService` with another helper.
 - Change degradation behavior: `CheckpointService.checkpointer`.
 - Namespace threads: change `Agent.invoke` and `PipelineService.run`.
+
+# Tests
+
+- [Checkpoint tests](tests.md) — unit degradation and integration Redis saver setup.
 
 # Fulfills Requirements
 

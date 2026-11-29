@@ -4,7 +4,7 @@ title: Maintaining the openeng knowledge bundle
 description: Agent-only rules for generating, refreshing, and extending the .okf bundle from openeng source.
 tags: [okf, maintenance, agents, workflow]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 ---
 
 # Purpose
@@ -29,7 +29,7 @@ This bundle is written by agents for agents. It exists so a fresh agent can chan
 | CLI surface | `src/openeng/main.py` and `modules/*/commands/` |
 | Dependency wiring | `src/openeng/modules/providers/` and `container.py` |
 | Environment contract | `src/openeng/config.py`, `.env.example`, `docker-compose.yml` |
-| Test contract | `tests/` and `pyproject.toml` markers |
+| Test contract | `src/openeng/modules/*/tests/`, `src/openeng/testing/`, and `pyproject.toml` markers |
 | Historical intent | `PLAN.md` (secondary, may be stale) |
 | Operator instructions | `README.md` |
 
@@ -67,7 +67,7 @@ Do not document line-by-line code, restate docstrings, or copy large code blocks
 
 # Known Drift
 
-- `tests/live/test_live_smoke.py` constructs `Agent(DeepAgentHelper(settings), settings)` but the current `Agent` requires a third `CheckpointService` argument. The live smoke test is stale until fixed.
+- `src/openeng/modules/agent/tests/test_live_smoke.py` constructs `Agent(DeepAgentHelper(settings), settings)` but the current `Agent` requires a third `CheckpointService` argument. The live smoke test is stale until fixed.
 - `PLAN.md` describes an earlier design (for example an `AgentDefinition.permissions` field and `finished_at` on `CodeResult`) that the implementation does not have.
 - The README is operator-facing and may lag code details; use it for commands, not for internals.
 

@@ -1,5 +1,9 @@
 # Unit Testing
 
+## Location
+
+Place the test next to the module: `<module>/tests/`. Shared fakes live in the test-support package, not in a project-level `tests/` tree.
+
 ## Philosophy
 
 Test a single class in isolation with all or most dependencies mocked.

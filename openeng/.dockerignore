@@ -6,4 +6,5 @@ __pycache__/
 .git/
 .env
 .openeng/
-tests/
+src/openeng/modules/*/tests/
+src/openeng/testing/

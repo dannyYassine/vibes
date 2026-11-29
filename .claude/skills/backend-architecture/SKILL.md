@@ -153,6 +153,16 @@ Module name is always present, even when the action already contains it.
 
 Test type philosophy: `testing/types/`
 
+## Test Location
+
+Tests live with the module they exercise, not in a project-level `tests/` tree:
+
+- Python: `src/<app>/modules/<module>/tests/test_<behavior>.py`
+- Laravel/PHP: `app/Modules/<Module>/Tests/<Behavior>Test.php`
+- TypeScript: `src/modules/<module>/tests/<behavior>.test.ts`
+
+Shared fakes, bootstrap, and test containers live in a dedicated test-support package (for example `src/<app>/testing/`), not in a tests tree. If a framework forces a central test directory, mirror module paths and document the exception. See `testing/test-location.md`.
+
 ## Reference Files
 
 Load on demand:
@@ -181,6 +191,7 @@ Load on demand:
 - `testing/types/integration.md`
 - `testing/types/functional.md`
 - `testing/types/unit.md`
+- `testing/test-location.md` — co-locate tests with modules; no project-level `tests/` tree
 - `testing/{layer}.md` — layer-specific test guidance
 - `testing/listeners.md`, `testing/subscribers.md` — event wiring tests
 - `testing/service-providers.md` — binding and event-map tests

@@ -11,7 +11,7 @@ See `testing/types/integration.md` for when to choose light vs deep.
 ## The Pattern
 
 ```php
-// tests/Bootstrap.php
+// app/Testing/Bootstrap.php
 
 class Bootstrap
 {
@@ -93,15 +93,17 @@ describe('CreateUserUserUseCase', function () {
 ## Where This File Lives
 
 ```
-tests/
-  Bootstrap.php          <--- shared bootstrap
-  Integration/
+app/
+  Modules/
     User/
-      CreateUserUserUseCaseTest.php
-      GetUserUserUseCaseTest.php
+      Tests/
+        CreateUserUserUseCaseTest.php
+        GetUserUserUseCaseTest.php
     Order/
-      PlaceOrderUseCaseTest.php
-    ...
+      Tests/
+        PlaceOrderUseCaseTest.php
+  Testing/
+    Bootstrap.php          <--- shared bootstrap
 ```
 
 ## Anti-patterns

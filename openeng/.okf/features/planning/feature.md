@@ -4,7 +4,7 @@ title: Planning
 description: Loads the enrichment brief, asks the read-only planning agent for a numbered plan, parses steps, and saves plan.json.
 tags: [feature, planning, phase, plan]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [planning]
 ---
 
@@ -62,6 +62,10 @@ It captures lines starting with `1.`, `1)`, `-`, or `*`. The plan `markdown` is 
 - Change plan format: `PLANNING_TEMPLATE` and `Plan.from_agent_output`.
 - Add plan validation: `PlanningPhaseService.run` before save.
 - Change feedback handling: `planner_system_prompt`.
+
+# Tests
+
+- [Planning tests](tests.md) — integration coverage for step parsing and missing-enrichment guidance.
 
 # Contents
 

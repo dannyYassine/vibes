@@ -1,6 +1,6 @@
 # Features
 
-One feature per module under `src/openeng/modules/`. Each feature index links to its use cases, services, models, and requirements.
+One feature per module under `src/openeng/modules/`. Each feature directory links to its use cases, services, tests, models, and requirements.
 
 * [Agent](/features/agent/feature.md) - `Agent`, `DeepAgentHelper`, `AgentFactory`, and `AgentDefinition`; the only path to an LLM.
 * [Enrichment](/features/enrichment/feature.md) - Scans a workspace and writes the project brief artifact.

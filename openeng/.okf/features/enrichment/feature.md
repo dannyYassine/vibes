@@ -4,7 +4,7 @@ title: Enrichment
 description: Scans the workspace, asks the read-only enrichment agent for a project brief, derives languages and manifests, and saves enrichment.json.
 tags: [feature, enrichment, phase, scan]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [enrichment]
 ---
 
@@ -55,6 +55,10 @@ The whole agent call is wrapped in `RunService.record("enrichment", tree.root)`.
 - Change scan policy: `WorkspaceFilesService`.
 - Add derived facts: `EnrichmentService` and the `Enrichment` model.
 - Change model: `OPENENG_MODEL`.
+
+# Tests
+
+- [Enrichment tests](tests.md) — integration coverage for artifact writing and failure atomicity.
 
 # Contents
 

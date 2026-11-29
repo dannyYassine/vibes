@@ -1,7 +1,5 @@
 """Shared test wiring: real services and repository, FakeAgent at the LLM boundary."""
 
-from pathlib import Path
-
 from openeng.config import Settings
 from openeng.container import Container
 from openeng.modules.agent.factories.agent_factory import AgentFactory
@@ -42,8 +40,8 @@ from openeng.modules.workspace.repositories.file_workspace_repository import (
 )
 from openeng.modules.workspace.repositories.workspace_repository import WorkspaceRepository
 from openeng.modules.workspace.services.workspace_files_service import WorkspaceFilesService
-from tests.fakes.fake_agent import FakeAgent
-from tests.fakes.scripted_prompt import ScriptedPromptHelper
+from openeng.testing.fake_agent import FakeAgent
+from openeng.testing.scripted_prompt import ScriptedPromptHelper
 
 
 def build_test_container(
@@ -153,10 +151,3 @@ def build_test_container(
         ),
     )
     return container
-
-
-def seed_project(root: Path) -> None:
-    (root / "src").mkdir(parents=True, exist_ok=True)
-    (root / "src" / "app.py").write_text("def main():\n    return 1\n")
-    (root / "pyproject.toml").write_text('[project]\nname = "demo"\n')
-    (root / "README.md").write_text("# demo\n")

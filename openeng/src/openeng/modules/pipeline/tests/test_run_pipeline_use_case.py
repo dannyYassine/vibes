@@ -10,9 +10,10 @@ from openeng.modules.pipeline.usecases.run_pipeline_pipeline_use_case import (
     RunPipelinePipelineUseCase,
 )
 from openeng.modules.workspace.repositories.workspace_repository import WorkspaceRepository
-from tests.conftest import build_test_container, seed_project
-from tests.fakes.fake_agent import FakeAgent
-from tests.fakes.scripted_prompt import ScriptedPromptHelper
+from openeng.testing.container import build_test_container
+from openeng.testing.fake_agent import FakeAgent
+from openeng.testing.project import seed_project
+from openeng.testing.scripted_prompt import ScriptedPromptHelper
 
 
 class MemoryCheckpoints(CheckpointService):

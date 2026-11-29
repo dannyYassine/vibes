@@ -4,7 +4,7 @@ title: Dependency injection
 description: A hand-rolled type-keyed container binds factories lazily and caches singletons; per-module providers register the graph and rebind phase services last.
 tags: [architecture, di, container, providers]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [providers, agent, workspace, checkpoint, runs, developer, enrichment, planning, coding, pipeline]
 ---
 
@@ -47,7 +47,7 @@ There are no scopes, no request lifetime, and no lazy rebinding beyond cache inv
 
 # Test Overrides
 
-`tests/conftest.py` calls `build_container(settings)` and then rebinds:
+`src/openeng/testing/container.py` calls `build_container(settings)` and then rebinds:
 
 - `Agent` to `FakeAgent` (the only faked LLM boundary),
 - `TerminalPromptHelper` to `ScriptedPromptHelper`,
@@ -63,7 +63,7 @@ There are no scopes, no request lifetime, and no lazy rebinding beyond cache inv
 2. Add a `register_<module>(container, settings)` function if the module does not have one.
 3. Register it in `build_container` **before** anything that resolves it.
 4. If the class is used by the pipeline, update both the module provider and `register_pipeline`.
-5. Add or update a test container binding in `tests/conftest.py`.
+5. Add or update a test container binding in `src/openeng/testing/container.py`.
 
 # Related
 

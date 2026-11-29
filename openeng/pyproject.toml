@@ -36,7 +36,9 @@ target-version = "py311"
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["src/openeng"]
+pythonpath = ["src"]
+consider_namespace_packages = true
 markers = [
     "live: hits the real OpenRouter API; requires OPENROUTER_API_KEY",
     "integration_db: needs DATABASE_URL and/or REDIS_URL from docker compose",

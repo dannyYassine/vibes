@@ -4,7 +4,7 @@ title: Providers
 description: One register function per module binds concrete classes into the type-keyed container; application_provider composes them in dependency order.
 tags: [feature, providers, dependency-injection, wiring]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [providers]
 ---
 
@@ -37,14 +37,18 @@ Keep construction out of business logic. Every concrete class is bound in a prov
 
 # Test Overrides
 
-`tests/conftest.py` builds the real container then rebinds `Agent`, `TerminalPromptHelper`, `RunRepository`, `RedisCheckpointHelper`, and the phase services. The fake `Agent` is the only LLM-boundary replacement.
+`src/openeng/testing/container.py` builds the real container then rebinds `Agent`, `TerminalPromptHelper`, `RunRepository`, `RedisCheckpointHelper`, and the phase services. The fake `Agent` is the only LLM-boundary replacement.
 
 # Adding a Provider
 
 1. Create `modules/providers/<module>_provider.py` with `register_<module>(container, settings=None)`.
 2. Import and call it from `application_provider.build_container` before dependents.
-3. Add any test override to `tests/conftest.py`.
+3. Add any test override to `src/openeng/testing/container.py`.
 4. Update [Dependency injection](/architecture/dependency-injection.md).
+
+# Tests
+
+- [Providers tests](tests.md) — indirect wiring coverage through the test container and functional CLI.
 
 # Fulfills Requirements
 

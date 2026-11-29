@@ -1,5 +1,9 @@
 # Integration Testing
 
+## Location
+
+Place the test next to the module that owns the usecase: `<module>/tests/`. Shared test support lives in the test-support package, not in a project-level `tests/` tree.
+
 ## Philosophy
 
 The usecase is the entry point. Integration tests verify that a complete intent — from DTO input to DB state and side effects — works correctly with real dependencies.

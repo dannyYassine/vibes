@@ -4,7 +4,7 @@ title: Developer
 description: DeveloperService records questions before asking, prompts through the terminal, persists answers, and backs the ask_developer coding tool and the questions command.
 tags: [feature, developer, human-in-the-loop, terminal]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [developer]
 ---
 
@@ -53,6 +53,10 @@ Both stdin and stdout must be TTYs. In CI or piped runs, a review or coding ques
 - Add options to the coding tool: extend `build_ask_developer_tool`.
 - Change rendering: `_render` in `DeveloperService`.
 - Change persistence: `WorkspaceRepository.append_question` / `answer_question`.
+
+# Tests
+
+- [Developer tests](tests.md) — unit coverage for `DeveloperService` plus indirect pipeline coverage.
 
 # Contents
 

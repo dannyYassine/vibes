@@ -1,10 +1,5 @@
-"""RunService and CheckpointService unit tests: both must never fail a phase."""
+"""RunService unit tests: history must never fail a phase."""
 
-from openeng.config import Settings
-from openeng.modules.checkpoint.helpers.redis_checkpoint_helper import (
-    RedisCheckpointHelper,
-)
-from openeng.modules.checkpoint.services.checkpoint_service import CheckpointService
 from openeng.modules.runs.models.run import Run
 from openeng.modules.runs.repositories.run_repository import RunRepository
 from openeng.modules.runs.services.run_service import RunService
@@ -52,24 +47,3 @@ def test_history_outage_does_not_break_the_phase(capsys):
         pass
 
     assert "run history unavailable" in capsys.readouterr().err
-
-
-class ExplodingHelper(RedisCheckpointHelper):
-    def create(self):
-        raise ConnectionError("redis down")
-
-
-def test_no_redis_url_yields_none():
-    service = CheckpointService(RedisCheckpointHelper(Settings(redis_url=None)))
-
-    with service.checkpointer() as saver:
-        assert saver is None
-
-
-def test_redis_outage_degrades_to_none(capsys):
-    service = CheckpointService(ExplodingHelper(Settings(redis_url="redis://nope:6379")))
-
-    with service.checkpointer() as saver:
-        assert saver is None
-
-    assert "checkpointing disabled" in capsys.readouterr().err

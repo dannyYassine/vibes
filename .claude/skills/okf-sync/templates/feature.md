@@ -39,10 +39,15 @@ modules: [{feature-name}]
 
 - {where to add code safely}
 
+# Tests
+
+- [{Module} tests](tests.md) — {one-line coverage summary}
+
 # Contents
 
 - [Use Case](use-case.md)
 - [Service](service.md)
+- [Tests](tests.md)
 - [{Model}](/{shared}/data-models/{model}.md)
 
 # Fulfills Requirements

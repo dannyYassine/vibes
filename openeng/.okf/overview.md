@@ -4,7 +4,7 @@ title: System overview
 description: openeng is a CLI coding agent that enriches a workspace, plans a task, and edits code through LangChain Deep Agents and a LangGraph review pipeline.
 tags: [architecture, overview, langchain, langgraph, coding-agent]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [agent, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
 ---
 
@@ -74,7 +74,8 @@ openeng/
       checkpoint/           Redis LangGraph checkpointer
       runs/                 Postgres run history
       providers/            DI registration per module
-  tests/                    unit, integration, functional, live
+      <module>/tests/       unit, integration, functional, live
+    testing/                shared fakes, test container, project fixture
 ```
 
 # Where to Start

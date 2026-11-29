@@ -42,14 +42,14 @@ Read `.okf` first, then the smallest relevant source. Do not start with a broad 
 
 | Task | Read first | Then |
 |---|---|---|
-| Change a phase or module | `features/<module>/feature.md` | `use-case.md`, `service.md`, `shared/data-models/`, `shared/references/` |
+| Change a phase or module | `features/<module>/feature.md` | `use-case.md`, `service.md`, `tests.md`, `shared/data-models/`, `shared/references/` |
 | CLI command or argument | `architecture/entrypoint.md` | `features/<module>/feature.md`, command source |
 | Wiring or dependency injection | `architecture/dependency-injection.md` | `features/providers/feature.md` |
 | LLM, tools, subagents, model | `architecture/agent-runtime.md` | `features/agent/feature.md`, `shared/references/deep-agent-helper.md` |
 | Pipeline, reviews, interrupts | `architecture/pipeline-graph.md` | `features/pipeline/feature.md`, `shared/data-models/pipeline-state.md` |
 | Artifacts, Postgres, Redis | `architecture/persistence.md` | `features/workspace/feature.md`, `features/runs/feature.md`, `features/checkpoint/feature.md` |
 | Env vars, defaults, Docker | `architecture/configuration.md` | `architecture/deployment.md` |
-| Tests and fakes | `architecture/testing.md` | relevant `tests/` path |
+| Tests and fakes | `architecture/testing.md` | `features/<module>/tests.md`, then the relevant `src/openeng/modules/<module>/tests/` path |
 | Security or trust boundary | `architecture/security.md` | `features/coding/feature.md`, `features/workspace/feature.md` |
 | Errors and exit codes | `architecture/error-handling.md` | `shared/references/foundation.md` |
 | Why the project exists | `requirements/index.md` | the specific requirement |

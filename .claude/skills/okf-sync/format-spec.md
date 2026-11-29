@@ -18,6 +18,7 @@ Legacy Google Cloud reference (deprecated; points to the current spec): https://
     <module>/
       index.md          # Plain listing. NO frontmatter.
       feature.md        # Feature concept. Frontmatter required.
+      tests.md          # Module-level test suite. Frontmatter required.
   shared/
     data-models/
     references/
@@ -117,6 +118,15 @@ No frontmatter. Newest date first:
 
 Date headings MUST be `YYYY-MM-DD`.
 
+## Module Test Suites
+
+Every module with tests has `features/<module>/tests.md` (`type: Test Suite`). Tests live next to the module at `src/openeng/modules/<module>/tests/`; there is no project-level `tests/` directory. The suite lists:
+
+| Test file | Layer | What it proves | Fakes |
+|---|---|---|---|
+
+Cross-cutting harness files (`conftest.py`, fakes, markers) stay in `architecture/testing.md`. Each test file belongs to exactly one module suite. Record missing coverage under `# Gaps`.
+
 ## Persistence Shapes
 
 | Model | Artifact | Key fields |
@@ -135,7 +145,8 @@ Date headings MUST be `YYYY-MM-DD`.
 4. Every concept has `generated.by` and `generated.at`.
 5. No unjustified `verified`.
 6. Every code-narrating concept has `modules`.
-7. Every link resolves.
-8. Every feature mirrors a real module.
-9. `log.md` has a current entry.
-10. Deleted code is deprecated, not silently documented as live.
+7. Every feature with tests has `features/<module>/tests.md`; each test file appears in exactly one suite or in `architecture/testing.md`.
+8. Every link resolves.
+9. Every feature mirrors a real module.
+10. `log.md` has a current entry.
+11. Deleted code is deprecated, not silently documented as live.
