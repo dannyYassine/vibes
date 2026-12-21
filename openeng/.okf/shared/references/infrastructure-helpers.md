@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Infrastructure helpers
-description: RedisCheckpointHelper builds and sets up a RedisSaver; PostgresRunRepository creates the runs table and inserts one row per save; NullRunRepository is the unconfigured sink.
-tags: [reference, infrastructure, redis, postgres]
+description: RedisCheckpointHelper builds and sets up an AsyncRedisSaver; PostgresRunRepository creates the runs table and inserts one row per save; NullRunRepository is the unconfigured sink.
+tags: [reference, infrastructure, redis, postgres, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [checkpoint, runs]
 ---
 
@@ -15,7 +15,7 @@ modules: [checkpoint, runs]
 | Method | Behavior |
 |---|---|
 | `configured()` | `bool(settings.redis_url)` |
-| `create()` | `RedisSaver(redis_url=...)`, calls `setup()`, returns saver |
+| `create()` | `AsyncRedisSaver(redis_url=...)`, awaits `setup()`, returns saver |
 
 No retry, no TTL, no namespace. Redis Stack is required for RediSearch.
 

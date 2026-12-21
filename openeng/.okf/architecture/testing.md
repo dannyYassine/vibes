@@ -1,11 +1,11 @@
 ---
 type: Architecture
 title: Testing
-description: Pytest suites split into unit, integration, functional, live, and DB-marked tests; each module owns a tests.md suite, and only the Agent LLM boundary is faked in phase tests.
-tags: [architecture, testing, pytest, fakes]
+description: Pytest suites split into unit, integration, functional, live, and DB-marked tests; async tests use pytest-asyncio, each module owns a tests.md suite, and only the Agent LLM boundary is faked in phase tests.
+tags: [architecture, testing, pytest, fakes, async, browser]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
-modules: [agent, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
+modules: [agent, browser, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
 ---
 
 # Commands
@@ -16,6 +16,8 @@ uv run pytest -m live            # one real OpenRouter call; needs OPENROUTER_AP
 uv run pytest -m integration_db  # Postgres/Redis; needs DATABASE_URL and/or REDIS_URL
 uv run ruff check .
 ```
+
+Async tests run with `pytest-asyncio` in auto mode (`asyncio_mode = "auto"`).
 
 Markers are declared in `pyproject.toml`: `live` and `integration_db`.
 
@@ -38,6 +40,8 @@ Markers are declared in `pyproject.toml`: `live` and `integration_db`.
 | `src/openeng/modules/runs/tests/` | DB-marked | Postgres row insert and status |
 | `src/openeng/modules/providers/tests/test_cli.py` | functional | Exit codes, missing-artifact hints, parser requirements, settings env |
 | `src/openeng/modules/agent/tests/test_live_smoke.py` | live | One real Deep Agent call reads a file |
+| `src/openeng/modules/browser/tests/test_browser_service.py` | unit | Disabled, filtered, and degraded browser tools |
+| `src/openeng/modules/coding/tests/test_apply_code_coding_use_case.py` | integration | Browser tools reach the coding agent |
 
 # Module Suites
 
@@ -46,6 +50,7 @@ Every test file belongs to exactly one module suite. This page is the cross-cutt
 | Module | Suite | Covers |
 |---|---|---|
 | Agent | [tests.md](/features/agent/tests.md) | `Agent`, `DeepAgentHelper`, live smoke |
+| Browser | [tests.md](/features/browser/tests.md) | Filtering, degradation, coding integration |
 | Enrichment | [tests.md](/features/enrichment/tests.md) | Enrichment use case and artifact |
 | Planning | [tests.md](/features/planning/tests.md) | Plan parsing and artifact |
 | Coding | [tests.md](/features/coding/tests.md) | Coding use case and touched files |
@@ -60,7 +65,7 @@ Every test file belongs to exactly one module suite. This page is the cross-cutt
 
 - `FakeAgent` (`src/openeng/testing/fake_agent.py`) implements `invoke(definition, task)`, returns canned text, and records calls. It is the only LLM-boundary fake.
 - `ScriptedPromptHelper` (`src/openeng/testing/scripted_prompt.py`) extends `TerminalPromptHelper`, returns scripted answers, records printed lines, and can report non-interactive.
-- `build_test_container` (`src/openeng/testing/container.py`) builds the real provider graph then rebinds `Agent`, prompt helper, checkpoint helper, and run repository.
+- `build_test_container` (`src/openeng/testing/container.py`) builds the real provider graph then rebinds `Agent`, prompt helper, checkpoint helper, browser service, and run repository.
 
 # What Is Not Mocked
 
@@ -68,7 +73,7 @@ Phase tests use the real `FileWorkspaceRepository`, real `WorkspaceFilesService`
 
 # Known Drift
 
-`src/openeng/modules/agent/tests/test_live_smoke.py` constructs `Agent(DeepAgentHelper(settings), settings)`, but `Agent.__init__` now requires `(helper, settings, checkpoint_service)`. The live test will fail with `TypeError` once the skip condition is removed. Fix by passing a `CheckpointService` (for example an unconfigured `RedisCheckpointHelper`) or a null context stub.
+Browser MCP is tested with fakes; there is no automated test against a real Playwright sidecar. The real connection was verified manually (25 MCP tools, 14 after filtering, navigate + snapshot against `https://example.com`). The live OpenRouter smoke test now passes a `CheckpointService` and uses `Agent.ainvoke`.
 
 # Adding Tests
 

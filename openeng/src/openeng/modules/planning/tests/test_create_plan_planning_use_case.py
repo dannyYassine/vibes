@@ -18,15 +18,15 @@ from openeng.testing.fake_agent import FakeAgent
 from openeng.testing.project import seed_project
 
 
-def test_writes_plan_with_steps_from_agent_markdown(tmp_path: Path):
+async def test_writes_plan_with_steps_from_agent_markdown(tmp_path: Path):
     seed_project(tmp_path)
     agent = FakeAgent(reply="1. edit src/app.py to add a flag\n2. add a test in tests/")
     container = build_test_container(agent)
-    container.resolve(EnrichProjectEnrichmentUseCase).execute(
+    await container.resolve(EnrichProjectEnrichmentUseCase).execute(
         EnrichProjectEnrichmentDto(workspace=str(tmp_path))
     )
 
-    plan = container.resolve(CreatePlanPlanningUseCase).execute(
+    plan = await container.resolve(CreatePlanPlanningUseCase).execute(
         CreatePlanPlanningDto(workspace=str(tmp_path), task="add a flag")
     )
 
@@ -37,9 +37,9 @@ def test_writes_plan_with_steps_from_agent_markdown(tmp_path: Path):
     assert agent.calls[-1][0].read_only is True
 
 
-def test_missing_enrichment_points_at_the_enrich_command(tmp_path: Path):
+async def test_missing_enrichment_points_at_the_enrich_command(tmp_path: Path):
     seed_project(tmp_path)
     usecase = build_test_container(FakeAgent()).resolve(CreatePlanPlanningUseCase)
 
     with pytest.raises(ArtifactMissingError, match="openeng enrich"):
-        usecase.execute(CreatePlanPlanningDto(workspace=str(tmp_path), task="x"))
+        await usecase.execute(CreatePlanPlanningDto(workspace=str(tmp_path), task="x"))

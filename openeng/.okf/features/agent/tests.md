@@ -29,7 +29,7 @@ uv run pytest -m live   # needs OPENROUTER_API_KEY
 
 # Gaps
 
-- `src/openeng/modules/agent/tests/test_live_smoke.py` still constructs `Agent` with two arguments; the current constructor needs a `CheckpointService`. The test is skipped without a key and will fail once enabled.
+- The live smoke test is skipped without `OPENROUTER_API_KEY`; it uses `Agent.ainvoke` and an unconfigured `CheckpointService`.
 - No direct assertion that `tools` and `subagents` pass through to `DeepAgentHelper.create`.
 - No test for the filesystem permission matrix in `DeepAgentHelper.create` beyond the `read_only` flag reaching `Agent`.
 

@@ -9,6 +9,9 @@ services:
     environment:
       DATABASE_URL: postgresql://openeng:openeng_dev@postgres:5432/openeng
       REDIS_URL: redis://redis:6379/0
+      OPENENG_BROWSER_ENABLED: "true"
+      OPENENG_MCP_URL: http://playwright:8931/mcp
+      OPENENG_PREVIEW_URL: ${OPENENG_PREVIEW_URL:-}
     volumes:
       - ${OPENENG_WORKSPACE:-.}:/workspace
     depends_on:
@@ -16,6 +19,25 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      playwright:
+        condition: service_started
+
+  playwright:
+    image: mcr.microsoft.com/playwright/mcp
+    entrypoint: ["node", "/app/cli.js"]
+    command:
+      - "--headless"
+      - "--browser"
+      - "chromium"
+      - "--no-sandbox"
+      - "--port"
+      - "8931"
+      - "--host"
+      - "0.0.0.0"
+    init: true
+    shm_size: "2gb"
+    ports:
+      - "8931:8931"
 
   postgres:
     image: postgres:17-alpine

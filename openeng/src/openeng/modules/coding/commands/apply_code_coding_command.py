@@ -13,8 +13,8 @@ class ApplyCodeCodingCommand:
     def configure(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("workspace", help="path to the project")
 
-    def handle(self, args: argparse.Namespace) -> int:
-        result = self._usecase.execute(ApplyCodeCodingDto(workspace=args.workspace))
+    async def handle(self, args: argparse.Namespace) -> int:
+        result = await self._usecase.execute(ApplyCodeCodingDto(workspace=args.workspace))
         print(result.summary)
         if result.touched_files:
             print("touched:")

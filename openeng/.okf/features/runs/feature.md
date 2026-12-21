@@ -2,7 +2,7 @@
 type: Feature
 title: Runs
 description: RunService records one row per phase in Postgres when DATABASE_URL is set, and never fails a phase when history is unavailable.
-tags: [feature, runs, postgres, observability]
+tags: [feature, runs, postgres, observability, async]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [runs]
@@ -16,7 +16,7 @@ Keep a lightweight history of phase attempts without coupling phase success to d
 
 | Component | Path | Responsibility |
 |---|---|---|
-| `RunService` | `modules/runs/services/run_service.py` | Context manager that records success/failure and swallows sink errors |
+| `RunService` | `modules/runs/services/run_service.py` | Async context manager that records success/failure and swallows sink errors |
 | `RunRepository` | `modules/runs/repositories/run_repository.py` | Port with `save(run)` |
 | `PostgresRunRepository` | `modules/runs/repositories/postgres_run_repository.py` | Creates the table on first save and inserts rows |
 | `NullRunRepository` | `modules/runs/repositories/null_run_repository.py` | No-op when no DSN is configured |
@@ -24,12 +24,12 @@ Keep a lightweight history of phase attempts without coupling phase success to d
 
 # Flow
 
-1. A phase service enters `RunService.record(phase, workspace)`.
+1. A phase service enters `async with RunService.record(phase, workspace)`.
 2. `RunService` creates a `Run` with `status="running"` and `started_at=now(UTC)`.
 3. The phase runs.
 4. On success: save `status="succeeded"`, `finished_at=now(UTC)`.
 5. On exception: save `status="failed"` with `summary=str(error)[:500]`, then re-raise.
-6. `_save` catches repository errors and prints `openeng: run history unavailable: ...`.
+6. `_save` awaits `asyncio.to_thread(self._repository.save, run)` and catches repository errors, printing `openeng: run history unavailable: ...`.
 
 # Table
 

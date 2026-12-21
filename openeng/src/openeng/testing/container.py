@@ -4,6 +4,8 @@ from openeng.config import Settings
 from openeng.container import Container
 from openeng.modules.agent.factories.agent_factory import AgentFactory
 from openeng.modules.agent.services.agent import Agent
+from openeng.modules.browser.helpers.mcp_browser_helper import McpBrowserHelper
+from openeng.modules.browser.services.browser_service import BrowserService
 from openeng.modules.checkpoint.helpers.redis_checkpoint_helper import (
     RedisCheckpointHelper,
 )
@@ -62,6 +64,11 @@ def build_test_container(
     container.bind(AgentFactory, lambda _: AgentFactory(settings))
     container.bind(Agent, lambda _: agent)
     container.bind(EnrichmentService, lambda _: EnrichmentService())
+    container.bind(McpBrowserHelper, lambda _: McpBrowserHelper(settings))
+    container.bind(
+        BrowserService,
+        lambda c: BrowserService(c.resolve(McpBrowserHelper), settings),
+    )
     container.bind(
         RedisCheckpointHelper, lambda _: RedisCheckpointHelper(Settings(redis_url=None))
     )
@@ -110,6 +117,7 @@ def build_test_container(
             repository=c.resolve(WorkspaceRepository),
             run_service=c.resolve(RunService),
             developer_service=c.resolve(DeveloperService),
+            browser_service=c.resolve(BrowserService),
         ),
     )
     container.bind(

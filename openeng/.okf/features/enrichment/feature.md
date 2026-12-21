@@ -14,14 +14,14 @@ Produce a compact, trustworthy description of a repository before planning. The 
 
 # Flow
 
-1. `WorkspaceFilesService.scan(workspace)` walks the tree with skip lists and caps.
-2. `WorkspaceFilesService.render_context(tree)` builds a bounded text digest of manifests and file names.
+1. `await asyncio.to_thread(WorkspaceFilesService.scan, workspace)` walks the tree with skip lists and caps.
+2. `await asyncio.to_thread(WorkspaceFilesService.render_context, tree)` builds a bounded text digest of manifests and file names.
 3. `AgentFactory.enrichment_agent(tree.root, context, feedback)` creates a read-only definition named `enrichment`.
-4. `Agent.invoke(definition, ENRICHMENT_TASK)` returns prose.
+4. `await Agent.ainvoke(definition, ENRICHMENT_TASK)` returns prose.
 5. `EnrichmentService.create(tree, brief)` derives languages and manifests.
 6. `WorkspaceRepository.save_enrichment(enrichment)` writes `.openeng/enrichment.json`.
 
-The whole agent call is wrapped in `RunService.record("enrichment", tree.root)`.
+The whole agent call is wrapped in `async with RunService.record("enrichment", tree.root)`.
 
 # Code
 

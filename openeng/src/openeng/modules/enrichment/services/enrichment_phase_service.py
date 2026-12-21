@@ -1,5 +1,7 @@
 """Enrichment phase logic. Shared by the standalone usecase and the pipeline graph."""
 
+import asyncio
+
 from openeng.modules.agent.factories.agent_factory import AgentFactory
 from openeng.modules.agent.services.agent import Agent
 from openeng.modules.enrichment.models.enrichment import Enrichment
@@ -30,12 +32,12 @@ class EnrichmentPhaseService:
         self._repository = repository
         self._run_service = run_service
 
-    def run(self, workspace: str, feedback: str = "") -> Enrichment:
-        tree = self._files_service.scan(workspace)
-        context = self._files_service.render_context(tree)
+    async def run(self, workspace: str, feedback: str = "") -> Enrichment:
+        tree = await asyncio.to_thread(self._files_service.scan, workspace)
+        context = await asyncio.to_thread(self._files_service.render_context, tree)
         definition = self._agent_factory.enrichment_agent(tree.root, context, feedback)
-        with self._run_service.record("enrichment", tree.root):
-            brief = self._agent.invoke(definition, ENRICHMENT_TASK)
+        async with self._run_service.record("enrichment", tree.root):
+            brief = await self._agent.ainvoke(definition, ENRICHMENT_TASK)
         enrichment = self._enrichment_service.create(tree, brief)
         self._repository.save_enrichment(enrichment)
         return enrichment

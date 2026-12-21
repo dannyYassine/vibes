@@ -69,17 +69,19 @@ Phases are independent commands: re-run `plan` without re-scanning, re-run `code
 
 ## Services
 
-`docker-compose.yml` runs three containers:
+`docker-compose.yml` runs four containers:
 
 | Service | Image | Host port | Purpose |
 |---|---|---|---|
 | `agent` | built from `Dockerfile` | — | the CLI, mounts the target repo at `/workspace` |
 | `postgres` | `postgres:17-alpine` | `5433` | run history: one row per phase run |
 | `redis` | `redis/redis-stack-server:7.4.0-v8` | `6379` | LangGraph checkpointer (needs RediSearch) |
+| `playwright` | `mcr.microsoft.com/playwright/mcp` | `8931` | Playwright MCP browser sidecar for coding verification |
 
-Host port 5433 because 5432 is commonly taken by another local Postgres. Both services are
-optional at runtime: with `DATABASE_URL` unset run history is a no-op, with `REDIS_URL` unset the
-agent runs without a checkpointer. Neither failure aborts a phase — both print a warning to stderr.
+Host port 5433 because 5432 is commonly taken by another local Postgres. Postgres, Redis, and
+Playwright are optional at runtime: missing Postgres disables run history, missing Redis disables
+checkpointing, and an unreachable Playwright MCP disables browser tools. None aborts a phase —
+each prints a warning to stderr.
 
 ```bash
 docker compose up -d postgres redis
@@ -99,8 +101,34 @@ Override with `OPENENG_MODEL`.
 | `OPENENG_MAX_FILES` | `2000` |
 | `OPENENG_MAX_FILE_BYTES` | `262144` |
 | `OPENENG_SUMMARY_CHARS` | `20000` |
+| `OPENENG_BROWSER_ENABLED` | `false` locally; `true` in Compose |
+| `OPENENG_MCP_URL` | `http://playwright:8931/mcp` |
+| `OPENENG_PREVIEW_URL` | unset — no browser verification instruction |
 | `DATABASE_URL` | unset — run history disabled |
 | `REDIS_URL` | unset — checkpointing disabled |
+
+## Browser verification
+
+When browser tools are enabled, the coding phase gets Playwright MCP tools: navigate, snapshot,
+click, type, console, network, and screenshot. The agent is told to open `OPENENG_PREVIEW_URL`
+after edits and verify with `browser_snapshot` plus console/network messages.
+
+The browser sidecar is headless Chromium and runs separately from the agent:
+
+```bash
+docker compose up -d playwright
+OPENENG_WORKSPACE=../my-project \
+OPENENG_PREVIEW_URL=http://host.docker.internal:3000 \
+  docker compose run --rm agent code /workspace
+```
+
+`OPENENG_PREVIEW_URL` must be reachable from the Playwright container. Use
+`host.docker.internal` for a dev server on the host, or a Compose service name for a preview
+service. Playwright MCP is optional; if it is down, coding runs without browser tools.
+
+The current model is text-first: use accessibility snapshots, console, and network as the primary
+signal. Screenshots are saved for humans or a vision model; they are not a substitute for
+snapshot-based verification.
 
 ## Architecture
 
@@ -112,8 +140,8 @@ Clean architecture layers, dependency direction `command → usecase → service
 | DTO | `modules/*/dtos/` |
 | Usecase | `modules/*/usecases/` |
 | Core service | `modules/enrichment/services/`, `modules/runs/services/` |
-| Service-helper | `modules/agent/services/agent.py` (`Agent`), `modules/workspace/services/`, `modules/checkpoint/services/`, `modules/developer/services/`, `modules/pipeline/services/` |
-| Helper (SDK wrapper) | `modules/agent/helpers/`, `modules/workspace/helpers/`, `modules/checkpoint/helpers/`, `modules/developer/helpers/` |
+| Service-helper | `modules/agent/services/agent.py` (`Agent`), `modules/browser/services/`, `modules/workspace/services/`, `modules/checkpoint/services/`, `modules/developer/services/`, `modules/pipeline/services/` |
+| Helper (SDK wrapper) | `modules/agent/helpers/`, `modules/browser/helpers/`, `modules/workspace/helpers/`, `modules/checkpoint/helpers/`, `modules/developer/helpers/` |
 | LangGraph | `modules/pipeline/graphs/pipeline_graph.py` |
 | LangChain tool | `modules/developer/tools/ask_developer.py` |
 | Factory | `modules/agent/factories/agent_factory.py` |

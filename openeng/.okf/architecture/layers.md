@@ -1,11 +1,11 @@
 ---
 type: Architecture
 title: Clean architecture layers
-description: Dependency direction is command to DTO to use case to service to model; SDK and I/O details stay in helpers, repositories, and providers.
-tags: [architecture, layers, clean-architecture, conventions]
+description: Dependency direction is command to DTO to use case to service to model; SDK and I/O details stay in helpers, repositories, and providers, with one async spine.
+tags: [architecture, layers, clean-architecture, conventions, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
 ---
 
 # Dependency Rule
@@ -27,8 +27,8 @@ A lower layer never imports a higher layer. Models import the standard library, 
 | DTO | `modules/*/dtos/` | `RunPipelineDto` | Standard library only |
 | Use case | `modules/*/usecases/` | `RunPipelinePipelineUseCase` | Services, DTOs, models |
 | Core service | `modules/enrichment/services/enrichment_service.py` | `EnrichmentService` | Models |
-| Service-helper | `modules/*/services/` | `Agent`, `WorkspaceFilesService`, `DeveloperService`, `CheckpointService`, `RunService`, `PipelineService` | Helpers, ports, models, settings |
-| Helper (SDK wrapper) | `modules/*/helpers/` | `DeepAgentHelper`, `WorkspaceFilesHelper`, `RedisCheckpointHelper`, `TerminalPromptHelper` | Third-party SDKs, standard library |
+| Service-helper | `modules/*/services/` | `Agent`, `BrowserService`, `WorkspaceFilesService`, `DeveloperService`, `CheckpointService`, `RunService`, `PipelineService` | Helpers, ports, models, settings |
+| Helper (SDK wrapper) | `modules/*/helpers/` | `DeepAgentHelper`, `McpBrowserHelper`, `WorkspaceFilesHelper`, `RedisCheckpointHelper`, `TerminalPromptHelper` | Third-party SDKs, standard library |
 | Factory | `modules/agent/factories/` | `AgentFactory` | Models, prompts, settings |
 | Repository port | `modules/*/repositories/*.py` | `WorkspaceRepository`, `RunRepository` | Models |
 | Repository implementation | `modules/*/repositories/file_*.py`, `postgres_*.py`, `null_*.py` | `FileWorkspaceRepository`, `PostgresRunRepository`, `NullRunRepository` | Port, models, driver |
@@ -45,6 +45,7 @@ A service-helper owns policy and is paired 1:1 with a thin helper that owns the 
 | Service-helper | Helper | Policy |
 |---|---|---|
 | `Agent` | `DeepAgentHelper` | API-key check, graph assembly, final text, error mapping |
+| `BrowserService` | `McpBrowserHelper` | Enablement, allowed tool surface, degradation |
 | `WorkspaceFilesService` | `WorkspaceFilesHelper` | Skip lists, caps, binary detection, containment |
 | `DeveloperService` | `TerminalPromptHelper` | Record before ask, refuse without TTY, persist answer |
 | `CheckpointService` | `RedisCheckpointHelper` | Configured-or-degrade decision |
@@ -52,10 +53,22 @@ A service-helper owns policy and is paired 1:1 with a thin helper that owns the 
 
 Helpers stay one-liners. If a helper grows a branch, the policy belongs in the service.
 
+# Async Policy
+
+The async spine is `main -> command -> use case -> phase service -> Agent.ainvoke -> graph.ainvoke`. Keep models, prompts, DTOs, and pure derivation sync. Offload blocking work with `asyncio.to_thread`:
+
+- workspace scan and prompt rendering
+- developer `input()`
+- sync Postgres saves
+- other long filesystem or DB calls
+
+Checkpointing uses `AsyncRedisSaver`; the sync `RedisSaver` is not used by the async graph.
+
 # SDK Isolation
 
 - `deepagents` is imported only in `DeepAgentHelper`.
 - `langchain_openrouter` is imported only in `DeepAgentHelper`.
+- `langchain_mcp_adapters` is imported only in `McpBrowserHelper`.
 - `langgraph` is imported in `PipelineGraph`, `PipelineService`, and `RunPipelinePipelineUseCase`.
 - `psycopg` is imported only in `PostgresRunRepository`.
 - `redis` is reached only through `langgraph.checkpoint.redis` in `RedisCheckpointHelper`.

@@ -48,7 +48,9 @@ class AgentFactory:
         return AgentDefinition(
             name="coding",
             model=self._settings.model,
-            system_prompt=coder_system_prompt(enrichment.brief, plan.markdown, feedback),
+            system_prompt=coder_system_prompt(
+                enrichment.brief, plan.markdown, feedback, self._settings.preview_url
+            ),
             workspace=workspace,
             read_only=False,
             tools=tools or [],

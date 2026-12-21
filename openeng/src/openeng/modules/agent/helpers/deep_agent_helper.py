@@ -55,6 +55,10 @@ class DeepAgentHelper:
             checkpointer=checkpointer,
         )
 
-    def invoke(self, graph: Any, task: str, thread_id: str | None = None) -> dict[str, Any]:
+    async def ainvoke(
+        self, graph: Any, task: str, thread_id: str | None = None
+    ) -> dict[str, Any]:
         config = {"configurable": {"thread_id": thread_id}} if thread_id else None
-        return graph.invoke({"messages": [{"role": "user", "content": task}]}, config)
+        return await graph.ainvoke(
+            {"messages": [{"role": "user", "content": task}]}, config
+        )

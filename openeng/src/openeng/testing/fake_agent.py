@@ -8,6 +8,6 @@ class FakeAgent:
         self.reply = reply
         self.calls: list[tuple[AgentDefinition, str]] = []
 
-    def invoke(self, definition: AgentDefinition, task: str) -> str:
+    async def ainvoke(self, definition: AgentDefinition, task: str) -> str:
         self.calls.append((definition, task))
         return self.reply

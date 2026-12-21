@@ -13,5 +13,5 @@ class EnrichProjectEnrichmentUseCase:
     def __init__(self, phase_service: EnrichmentPhaseService) -> None:
         self._phase_service = phase_service
 
-    def execute(self, dto: EnrichProjectEnrichmentDto) -> Enrichment:
-        return self._phase_service.run(dto.workspace)
+    async def execute(self, dto: EnrichProjectEnrichmentDto) -> Enrichment:
+        return await self._phase_service.run(dto.workspace)

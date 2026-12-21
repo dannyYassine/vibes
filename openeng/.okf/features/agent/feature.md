@@ -1,16 +1,16 @@
 ---
 type: Feature
 title: Agent
-description: Agent is the only LLM entry point; AgentFactory builds phase definitions and DeepAgentHelper isolates the Deep Agents and OpenRouter SDKs.
-tags: [feature, agent, llm, deep-agents, openrouter]
+description: Agent is the async LLM entry point; AgentFactory builds phase definitions and DeepAgentHelper isolates the Deep Agents and OpenRouter SDKs.
+tags: [feature, agent, llm, deep-agents, openrouter, async]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
-modules: [agent]
+modules: [agent, browser]
 ---
 
 # Purpose
 
-Provide one stable interface for every LLM call and isolate vendor SDK details. A phase builds an `AgentDefinition`; `Agent` turns it into a graph, invokes it, and returns text.
+Provide one stable interface for every LLM call and isolate vendor SDK details. A phase builds an `AgentDefinition`; `Agent.ainvoke` turns it into a graph, awaits it, and returns text.
 
 # Components
 
@@ -24,13 +24,13 @@ Provide one stable interface for every LLM call and isolate vendor SDK details. 
 # Contract
 
 ```python
-Agent.invoke(definition: AgentDefinition, task: str) -> str
+async def ainvoke(definition: AgentDefinition, task: str) -> str
 ```
 
 - Returns the last message's text, stripped.
 - Raises `AgentRunError` on missing key, SDK failure, or empty text.
 - Builds a fresh graph per call; no graph caching.
-- Opens a checkpointer per call when Redis is configured.
+- Opens an async checkpointer per call when Redis is configured.
 
 # Read-Only Enforcement
 
@@ -42,7 +42,7 @@ Agent.invoke(definition: AgentDefinition, task: str) -> str
 
 # Tools and Subagents
 
-`AgentDefinition.tools` and `AgentDefinition.subagents` pass straight to `create_deep_agent`. Only coding supplies a tool today (`ask_developer`). Subagents are not populated by any factory.
+`AgentDefinition.tools` and `AgentDefinition.subagents` pass straight to `create_deep_agent`. Coding supplies `ask_developer` plus optional filtered Playwright MCP tools from `BrowserService`. Subagents are not populated by any factory.
 
 # Extension Points
 
@@ -54,7 +54,7 @@ Agent.invoke(definition: AgentDefinition, task: str) -> str
 
 # Tests
 
-- [Agent tests](tests.md) — unit coverage for `Agent` and `DeepAgentHelper`; the live smoke test is stale.
+- [Agent tests](tests.md) — unit coverage for `Agent` and `DeepAgentHelper`; live smoke test uses the async API.
 
 # Contents
 

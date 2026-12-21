@@ -18,7 +18,7 @@ modules: [enrichment]
 
 # Flow
 
-1. `EnrichProjectEnrichmentUseCase.execute(dto)` calls `EnrichmentPhaseService.run(dto.workspace)`.
+1. `await EnrichProjectEnrichmentUseCase.execute(dto)` awaits `EnrichmentPhaseService.run(dto.workspace)`.
 2. The phase service scans, renders context, builds the read-only agent definition, invokes the agent, derives facts, saves the artifact, and returns the `Enrichment`.
 3. The command prints the workspace, detected languages, file count, and the artifact path.
 

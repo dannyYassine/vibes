@@ -1,11 +1,11 @@
 ---
 type: Reference
 title: Agent class
-description: The Agent service-helper contract, including constructor dependencies, invocation steps, thread IDs, and failure mapping.
-tags: [reference, agent, service-helper, contract]
+description: The async Agent service-helper contract, including constructor dependencies, invocation steps, thread IDs, and failure mapping.
+tags: [reference, agent, service-helper, contract, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser]
 ---
 
 # Source
@@ -26,13 +26,13 @@ All three are DI singletons. `Agent` is stateless.
 
 # Methods
 
-## `invoke(definition: AgentDefinition, task: str) -> str`
+## `ainvoke(definition: AgentDefinition, task: str) -> str`
 
 1. Validate `settings.openrouter_api_key` or `OPENROUTER_API_KEY`.
-2. Enter `checkpoint_service.checkpointer()`.
+2. Enter `checkpoint_service.checkpointer()` as an async context manager.
 3. Build `ChatOpenRouter` for `definition.model or settings.model`.
 4. Build the Deep Agent graph with workspace root, read-only flag, subagents, tools, and checkpointer.
-5. Invoke with a single user message.
+5. Await `graph.ainvoke` with a single user message.
 6. Use `thread_id=definition.name` when a checkpointer is present.
 7. Extract final text from the last message.
 8. Wrap any exception in `AgentRunError`.

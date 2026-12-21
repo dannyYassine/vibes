@@ -15,10 +15,10 @@ class RunPipelinePipelineUseCase:
         self._pipeline_service = pipeline_service
         self._checkpoint_service = checkpoint_service
 
-    def execute(self, dto: RunPipelineDto) -> PipelineState:
-        with self._checkpoint_service.checkpointer() as checkpointer:
+    async def execute(self, dto: RunPipelineDto) -> PipelineState:
+        async with self._checkpoint_service.checkpointer() as checkpointer:
             # in-process memory is enough for one run; Redis only adds resume-after-crash
-            state = self._pipeline_service.run(
+            state = await self._pipeline_service.run(
                 dto.workspace,
                 dto.task,
                 checkpointer or InMemorySaver(),

@@ -30,6 +30,7 @@ This bundle is written by agents for agents. It exists so a fresh agent can chan
 | Dependency wiring | `src/openeng/modules/providers/` and `container.py` |
 | Environment contract | `src/openeng/config.py`, `.env.example`, `docker-compose.yml` |
 | Test contract | `src/openeng/modules/*/tests/`, `src/openeng/testing/`, and `pyproject.toml` markers |
+| Browser contract | `features/browser/`, `docker-compose.yml`, Playwright MCP |
 | Historical intent | `PLAN.md` (secondary, may be stale) |
 | Operator instructions | `README.md` |
 
@@ -67,9 +68,9 @@ Do not document line-by-line code, restate docstrings, or copy large code blocks
 
 # Known Drift
 
-- `src/openeng/modules/agent/tests/test_live_smoke.py` constructs `Agent(DeepAgentHelper(settings), settings)` but the current `Agent` requires a third `CheckpointService` argument. The live smoke test is stale until fixed.
 - `PLAN.md` describes an earlier design (for example an `AgentDefinition.permissions` field and `finished_at` on `CodeResult`) that the implementation does not have.
 - The README is operator-facing and may lag code details; use it for commands, not for internals.
+- Browser MCP is covered by unit/integration tests with fakes; there is no automated test against a real Playwright sidecar. The real connection was verified manually.
 
 # Spec
 

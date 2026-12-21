@@ -2,10 +2,10 @@
 type: Architecture
 title: Dependency injection
 description: A hand-rolled type-keyed container binds factories lazily and caches singletons; per-module providers register the graph and rebind phase services last.
-tags: [architecture, di, container, providers]
+tags: [architecture, di, container, providers, async]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
-modules: [providers, agent, workspace, checkpoint, runs, developer, enrichment, planning, coding, pipeline]
+modules: [providers, agent, browser, workspace, checkpoint, runs, developer, enrichment, planning, coding, pipeline]
 ---
 
 # Container
@@ -26,11 +26,12 @@ There are no scopes, no request lifetime, and no lazy rebinding beyond cache inv
 2. `register_checkpoint` — binds `RedisCheckpointHelper`, `CheckpointService`.
 3. `register_runs` — binds `RunRepository` to Postgres when `DATABASE_URL` is set, otherwise `NullRunRepository`; binds `RunService`.
 4. `register_agent` — binds `DeepAgentHelper`, `Agent`, `AgentFactory`.
-5. `register_developer` — binds `TerminalPromptHelper`, `DeveloperService`, `ListQuestionsDeveloperCommand`.
-6. `register_enrichment` — binds `EnrichmentService`, `EnrichmentPhaseService`, `EnrichProjectEnrichmentUseCase`.
-7. `register_planning` — binds `PlanningPhaseService`, `CreatePlanPlanningUseCase`.
-8. `register_coding` — binds `CodingPhaseService`, `ApplyCodeCodingUseCase`.
-9. `register_pipeline` — binds `PipelineGraph`, `PipelineService`, `RunPipelinePipelineUseCase`, and **rebinds** `EnrichmentPhaseService`, `PlanningPhaseService`, and `CodingPhaseService`.
+5. `register_browser` — binds `McpBrowserHelper`, `BrowserService`.
+6. `register_developer` — binds `TerminalPromptHelper`, `DeveloperService`, `ListQuestionsDeveloperCommand`.
+7. `register_enrichment` — binds `EnrichmentService`, `EnrichmentPhaseService`, `EnrichProjectEnrichmentUseCase`.
+8. `register_planning` — binds `PlanningPhaseService`, `CreatePlanPlanningUseCase`.
+9. `register_coding` — binds `CodingPhaseService`, `ApplyCodeCodingUseCase`.
+10. `register_pipeline` — binds `PipelineGraph`, `PipelineService`, `RunPipelinePipelineUseCase`, and **rebinds** `EnrichmentPhaseService`, `PlanningPhaseService`, and `CodingPhaseService`.
 
 # Rebinding Nuance
 
@@ -41,7 +42,7 @@ There are no scopes, no request lifetime, and no lazy rebinding beyond cache inv
 - `FileWorkspaceRepository` is stateless; one instance is fine.
 - `PostgresRunRepository` caches a `_ready` flag per process; the table is created on first save.
 - `RedisCheckpointHelper` is stateless; each `create()` makes a new saver.
-- `Agent` is stateless; each `invoke()` builds a fresh graph.
+- `Agent` is stateless; each `ainvoke()` builds a fresh graph.
 - `AgentFactory` is stateless and reads `Settings`.
 - `Settings` is a frozen dataclass bound by identity.
 
@@ -53,9 +54,10 @@ There are no scopes, no request lifetime, and no lazy rebinding beyond cache inv
 - `TerminalPromptHelper` to `ScriptedPromptHelper`,
 - `RunRepository` to `NullRunRepository` or a recorder,
 - `RedisCheckpointHelper` to an unconfigured instance,
+- `BrowserService` to a disabled or fake browser,
 - all services and use cases with the fakes.
 
-`build_test_container` duplicates the production provider graph intentionally so tests exercise the real wiring shape.
+`build_test_container` duplicates the production provider graph intentionally so tests exercise the real wiring shape. It binds `McpBrowserHelper` and `BrowserService`; the default `Settings.browser_enabled` is false, so tests do not touch MCP unless a fake browser is bound.
 
 # Adding a Binding
 

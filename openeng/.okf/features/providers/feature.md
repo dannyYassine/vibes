@@ -21,6 +21,7 @@ Keep construction out of business logic. Every concrete class is bound in a prov
 | `checkpoint_provider.py` | `RedisCheckpointHelper`, `CheckpointService` |
 | `runs_provider.py` | `RunRepository` (Postgres or null), `RunService` |
 | `agent_provider.py` | `DeepAgentHelper`, `Agent`, `AgentFactory` |
+| `browser_provider.py` | `McpBrowserHelper`, `BrowserService` |
 | `developer_provider.py` | `TerminalPromptHelper`, `DeveloperService`, `ListQuestionsDeveloperCommand` |
 | `enrichment_provider.py` | `EnrichmentService`, `EnrichmentPhaseService`, `EnrichProjectEnrichmentUseCase` |
 | `planning_provider.py` | `PlanningPhaseService`, `CreatePlanPlanningUseCase` |
@@ -29,7 +30,7 @@ Keep construction out of business logic. Every concrete class is bound in a prov
 
 # Registration Order
 
-`build_container` calls workspace, checkpoint, runs, agent, developer, enrichment, planning, coding, pipeline. Order matters because factories resolve dependencies lazily, but a provider that resolves eagerly would need its dependencies bound first.
+`build_container` calls workspace, checkpoint, runs, agent, browser, developer, enrichment, planning, coding, pipeline. Order matters because factories resolve dependencies lazily, but a provider that resolves eagerly would need its dependencies bound first.
 
 # Rebinding Nuance
 

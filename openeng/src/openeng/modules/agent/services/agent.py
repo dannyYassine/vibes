@@ -25,11 +25,11 @@ class Agent:
         self._settings = settings
         self._checkpoint_service = checkpoint_service
 
-    def invoke(self, definition: AgentDefinition, task: str) -> str:
+    async def ainvoke(self, definition: AgentDefinition, task: str) -> str:
         if not (self._settings.openrouter_api_key or os.getenv("OPENROUTER_API_KEY")):
             raise AgentRunError("OPENROUTER_API_KEY is not set; add it to .env")
         try:
-            with self._checkpoint_service.checkpointer() as checkpointer:
+            async with self._checkpoint_service.checkpointer() as checkpointer:
                 model = self._helper.build_model(definition.model or self._settings.model)
                 graph = self._helper.create(
                     model=model,
@@ -40,7 +40,7 @@ class Agent:
                     checkpointer=checkpointer,
                     tools=definition.tools,
                 )
-                result = self._helper.invoke(
+                result = await self._helper.ainvoke(
                     graph, task, thread_id=definition.name if checkpointer else None
                 )
         except Exception as error:

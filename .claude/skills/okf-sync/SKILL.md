@@ -31,6 +31,7 @@ Invoke when:
 | Wiring | `modules/providers/`, `container.py` |
 | Environment | `config.py`, `.env.example`, `docker-compose.yml` |
 | Tests | `src/openeng/modules/*/tests/`, `src/openeng/testing/`, `pyproject.toml` markers |
+| Browser | `src/openeng/modules/browser/`, `docker-compose.yml`, Playwright MCP |
 | Historical intent | `PLAN.md` (secondary) |
 | Operator instructions | `README.md` |
 
@@ -79,6 +80,7 @@ Reserved filenames at any level: `index.md`, `log.md`. Subdirectory `index.md` h
 | `src/openeng/errors.py` | `architecture/error-handling.md` | Project |
 | `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `uv.lock` | `architecture/deployment.md` | Project |
 | `src/openeng/modules/agent/**` | `features/agent/`, `shared/references/deep-agent-helper.md`, `shared/data-models/agent-definition.md` | Feature + shared |
+| `src/openeng/modules/browser/**` | `features/browser/`, `architecture/agent-runtime.md`, `architecture/security.md` | Feature + architecture |
 | `src/openeng/modules/enrichment/**` | `features/enrichment/`, `shared/data-models/enrichment.md` | Feature + shared |
 | `src/openeng/modules/planning/**` | `features/planning/`, `shared/data-models/plan.md` | Feature + shared |
 | `src/openeng/modules/coding/**` | `features/coding/`, `shared/data-models/code-result.md` | Feature + shared |

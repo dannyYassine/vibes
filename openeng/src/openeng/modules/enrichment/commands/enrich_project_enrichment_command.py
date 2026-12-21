@@ -17,8 +17,10 @@ class EnrichProjectEnrichmentCommand:
     def configure(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("workspace", help="path to the project to enrich")
 
-    def handle(self, args: argparse.Namespace) -> int:
-        enrichment = self._usecase.execute(EnrichProjectEnrichmentDto(workspace=args.workspace))
+    async def handle(self, args: argparse.Namespace) -> int:
+        enrichment = await self._usecase.execute(
+            EnrichProjectEnrichmentDto(workspace=args.workspace)
+        )
         print(f"enriched {enrichment.workspace}")
         print(f"languages: {', '.join(enrichment.languages) or 'unknown'}")
         print(f"files scanned: {len(enrichment.tree.files)}")

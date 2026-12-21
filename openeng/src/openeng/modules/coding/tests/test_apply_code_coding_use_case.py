@@ -1,8 +1,10 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
 
 from openeng.errors import ArtifactMissingError
+from openeng.modules.browser.services.browser_service import BrowserService
 from openeng.modules.coding.dtos.apply_code_coding_dto import ApplyCodeCodingDto
 from openeng.modules.coding.usecases.apply_code_coding_use_case import ApplyCodeCodingUseCase
 from openeng.modules.enrichment.dtos.enrich_project_enrichment_dto import (
@@ -20,23 +22,23 @@ from openeng.testing.fake_agent import FakeAgent
 from openeng.testing.project import seed_project
 
 
-def prepared(tmp_path: Path, agent: FakeAgent):
+async def prepared(tmp_path: Path, agent: FakeAgent):
     seed_project(tmp_path)
     container = build_test_container(agent)
-    container.resolve(EnrichProjectEnrichmentUseCase).execute(
+    await container.resolve(EnrichProjectEnrichmentUseCase).execute(
         EnrichProjectEnrichmentDto(workspace=str(tmp_path))
     )
-    container.resolve(CreatePlanPlanningUseCase).execute(
+    await container.resolve(CreatePlanPlanningUseCase).execute(
         CreatePlanPlanningDto(workspace=str(tmp_path), task="add a flag")
     )
     return container
 
 
-def test_executes_plan_and_records_touched_files(tmp_path: Path):
+async def test_executes_plan_and_records_touched_files(tmp_path: Path):
     agent = FakeAgent(reply="1. edit src/app.py\n2. update README.md")
-    container = prepared(tmp_path, agent)
+    container = await prepared(tmp_path, agent)
 
-    result = container.resolve(ApplyCodeCodingUseCase).execute(
+    result = await container.resolve(ApplyCodeCodingUseCase).execute(
         ApplyCodeCodingDto(workspace=str(tmp_path))
     )
 
@@ -47,14 +49,37 @@ def test_executes_plan_and_records_touched_files(tmp_path: Path):
     assert agent.calls[-1][0].read_only is False
 
 
-def test_missing_plan_points_at_the_plan_command(tmp_path: Path):
+async def test_missing_plan_points_at_the_plan_command(tmp_path: Path):
     seed_project(tmp_path)
     container = build_test_container(FakeAgent())
-    container.resolve(EnrichProjectEnrichmentUseCase).execute(
+    await container.resolve(EnrichProjectEnrichmentUseCase).execute(
         EnrichProjectEnrichmentDto(workspace=str(tmp_path))
     )
 
     with pytest.raises(ArtifactMissingError, match="openeng plan"):
-        container.resolve(ApplyCodeCodingUseCase).execute(
+        await container.resolve(ApplyCodeCodingUseCase).execute(
             ApplyCodeCodingDto(workspace=str(tmp_path))
         )
+
+
+class FakeTool:
+    name = "browser_navigate"
+
+
+class FakeBrowser:
+    @asynccontextmanager
+    async def tools(self):
+        yield [FakeTool()]
+
+
+async def test_browser_tools_are_passed_to_the_coding_agent(tmp_path: Path):
+    agent = FakeAgent(reply="1. edit src/app.py")
+    container = await prepared(tmp_path, agent)
+    container.bind(BrowserService, lambda _: FakeBrowser())
+
+    await container.resolve(ApplyCodeCodingUseCase).execute(
+        ApplyCodeCodingDto(workspace=str(tmp_path))
+    )
+
+    tools = agent.calls[-1][0].tools
+    assert any(tool.name == "browser_navigate" for tool in tools)

@@ -53,6 +53,7 @@ Read `.okf` first, then the smallest relevant source. Do not start with a broad 
 | Security or trust boundary | `architecture/security.md` | `features/coding/feature.md`, `features/workspace/feature.md` |
 | Errors and exit codes | `architecture/error-handling.md` | `shared/references/foundation.md` |
 | Why the project exists | `requirements/index.md` | the specific requirement |
+| Browser verification | `features/browser/feature.md` | `architecture/agent-runtime.md`, `architecture/deployment.md`, `architecture/security.md` |
 | System overview | `overview.md` | `architecture/index.md` |
 
 ## After the Bundle

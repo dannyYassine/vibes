@@ -16,8 +16,8 @@ class CreatePlanPlanningCommand:
         parser.add_argument("workspace", help="path to the project")
         parser.add_argument("task", help="what to implement")
 
-    def handle(self, args: argparse.Namespace) -> int:
-        plan = self._usecase.execute(
+    async def handle(self, args: argparse.Namespace) -> int:
+        plan = await self._usecase.execute(
             CreatePlanPlanningDto(workspace=args.workspace, task=args.task)
         )
         print(f"plan for: {plan.task}")

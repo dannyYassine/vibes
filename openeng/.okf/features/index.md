@@ -3,6 +3,7 @@
 One feature per module under `src/openeng/modules/`. Each feature directory links to its use cases, services, tests, models, and requirements.
 
 * [Agent](/features/agent/feature.md) - `Agent`, `DeepAgentHelper`, `AgentFactory`, and `AgentDefinition`; the only path to an LLM.
+* [Browser](/features/browser/feature.md) - Filtered Playwright MCP tools for coding verification.
 * [Enrichment](/features/enrichment/feature.md) - Scans a workspace and writes the project brief artifact.
 * [Planning](/features/planning/feature.md) - Turns the brief and a task into a numbered plan artifact.
 * [Coding](/features/coding/feature.md) - Executes the plan with write access and the `ask_developer` tool.

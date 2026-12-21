@@ -13,12 +13,14 @@ from openeng.testing.fake_agent import FakeAgent
 from openeng.testing.project import seed_project
 
 
-def test_writes_enrichment_artifact_with_detected_facts(tmp_path: Path):
+async def test_writes_enrichment_artifact_with_detected_facts(tmp_path: Path):
     seed_project(tmp_path)
     agent = FakeAgent(reply="A small python project.")
     usecase = build_test_container(agent).resolve(EnrichProjectEnrichmentUseCase)
 
-    enrichment = usecase.execute(EnrichProjectEnrichmentDto(workspace=str(tmp_path)))
+    enrichment = await usecase.execute(
+        EnrichProjectEnrichmentDto(workspace=str(tmp_path))
+    )
 
     assert enrichment.brief == "A small python project."
     assert enrichment.languages[0] == "python"
@@ -28,16 +30,16 @@ def test_writes_enrichment_artifact_with_detected_facts(tmp_path: Path):
     assert agent.calls[0][0].read_only is True
 
 
-def test_agent_failure_writes_nothing(tmp_path: Path):
+async def test_agent_failure_writes_nothing(tmp_path: Path):
     seed_project(tmp_path)
 
     class FailingAgent(FakeAgent):
-        def invoke(self, definition, task):
+        async def ainvoke(self, definition, task):
             raise RuntimeError("provider down")
 
     usecase = build_test_container(FailingAgent()).resolve(EnrichProjectEnrichmentUseCase)
 
     with pytest.raises(RuntimeError, match="provider down"):
-        usecase.execute(EnrichProjectEnrichmentDto(workspace=str(tmp_path)))
+        await usecase.execute(EnrichProjectEnrichmentDto(workspace=str(tmp_path)))
 
     assert not (tmp_path / ".openeng" / "enrichment.json").exists()

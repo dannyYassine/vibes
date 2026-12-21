@@ -26,7 +26,7 @@ class PlanningPhaseService:
         self._repository = repository
         self._run_service = run_service
 
-    def run(self, workspace: str, task: str, feedback: str = "") -> Plan:
+    async def run(self, workspace: str, task: str, feedback: str = "") -> Plan:
         workspace = self._files_service.ensure_workspace(workspace)
         enrichment = self._repository.load_enrichment(workspace)
         if enrichment is None:
@@ -35,8 +35,8 @@ class PlanningPhaseService:
         definition = self._agent_factory.planner_agent(
             workspace, enrichment, task, feedback
         )
-        with self._run_service.record("planning", workspace):
-            markdown = self._agent.invoke(definition, PLANNING_TASK)
+        async with self._run_service.record("planning", workspace):
+            markdown = await self._agent.ainvoke(definition, PLANNING_TASK)
         plan = Plan.from_agent_output(workspace, task, markdown)
         self._repository.save_plan(plan)
         return plan

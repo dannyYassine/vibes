@@ -13,9 +13,9 @@ pytestmark = pytest.mark.integration_db
 
 
 @pytest.mark.skipif(not os.getenv("REDIS_URL"), reason="needs REDIS_URL")
-def test_redis_checkpointer_is_created_and_set_up():
+async def test_redis_checkpointer_is_created_and_set_up():
     helper = RedisCheckpointHelper(Settings(redis_url=os.environ["REDIS_URL"]))
 
-    saver = helper.create()
+    saver = await helper.create()
 
     assert saver is not None

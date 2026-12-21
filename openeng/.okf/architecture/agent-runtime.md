@@ -1,23 +1,23 @@
 ---
 type: Architecture
 title: Agent runtime
-description: Agent turns an AgentDefinition into a Deep Agent graph through DeepAgentHelper, using ChatOpenRouter, a filesystem backend, permissions, tools, and an optional checkpointer.
-tags: [architecture, agent, langchain, deep-agents, openrouter]
+description: Agent turns an AgentDefinition into a Deep Agent graph through DeepAgentHelper, using ChatOpenRouter, a filesystem backend, permissions, async tools, and an optional async checkpointer.
+tags: [architecture, agent, langchain, deep-agents, openrouter, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent, enrichment, planning, coding]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser, enrichment, planning, coding]
 ---
 
 # Public Entry Point
 
-`Agent.invoke(definition: AgentDefinition, task: str) -> str` in `src/openeng/modules/agent/services/agent.py`.
+`async def ainvoke(definition: AgentDefinition, task: str) -> str` in `src/openeng/modules/agent/services/agent.py`.
 
 Every phase goes through it. No phase imports `deepagents` or `langchain_openrouter` directly.
 
 # Invocation Flow
 
 1. Check `Settings.openrouter_api_key` or the `OPENROUTER_API_KEY` environment variable. Missing key raises `AgentRunError` before the SDK is touched.
-2. Open `CheckpointService.checkpointer()` as a context manager. It yields a `RedisSaver` or `None`.
+2. Open `CheckpointService.checkpointer()` as an async context manager. It yields an `AsyncRedisSaver` or `None`.
 3. Build `ChatOpenRouter` through `DeepAgentHelper.build_model(definition.model or settings.model)`.
 4. Build the graph through `DeepAgentHelper.create(...)`:
    - `model`
@@ -27,7 +27,7 @@ Every phase goes through it. No phase imports `deepagents` or `langchain_openrou
    - `permissions`: read allowed on `/**`; write allowed on `/**` unless `definition.read_only`, then denied
    - `subagents=definition.subagents`
    - `checkpointer`
-5. Invoke with `{"messages": [{"role": "user", "content": task}]}`.
+5. `await graph.ainvoke({"messages": [{"role": "user", "content": task}]}, config)`.
 6. Use `thread_id=definition.name` when a checkpointer exists; otherwise pass no config.
 7. Extract the last message's `content`. A string is returned stripped. A list of blocks is joined from blocks where `type == "text"` and `text` is non-empty.
 8. Any exception is wrapped as `AgentRunError(f"{definition.name} failed: {error}", error)`.
@@ -74,6 +74,8 @@ Default model is `deepseek/deepseek-v4.1-flash-1017`, set in `config.py`. Overri
 | `planner_agent(workspace, enrichment, task, feedback="")` | `planning` | yes | none |
 | `coder_agent(workspace, enrichment, plan, feedback="", tools=None)` | `coding` | no | caller-supplied |
 
+`coder_agent` also reads `Settings.preview_url` and adds a browser verification rule to the coding prompt when it is set.
+
 Prompts live in each phase's `prompts.py`. See [Prompts](/shared/references/prompts.md).
 
 # Checkpoint Behavior
@@ -83,7 +85,8 @@ Prompts live in each phase's `prompts.py`. See [Prompts](/shared/references/prom
 # Tools and Subagents
 
 - `definition.tools` is passed straight to `create_deep_agent`.
-- The only custom tool today is `ask_developer`, built at the coding call site.
+- The coding phase gets `ask_developer` plus filtered Playwright MCP tools from `BrowserService`.
+- Browser tools are async; sync tools such as `ask_developer` run through the tool executor.
 - `definition.subagents` is passed straight through; no factory currently populates it.
 - Deep Agents supplies its built-in filesystem and planning tools.
 
@@ -95,11 +98,13 @@ Prompts live in each phase's `prompts.py`. See [Prompts](/shared/references/prom
 | SDK or model error | `AgentRunError` wrapping the cause |
 | Empty or non-text final message | `AgentRunError` |
 | Redis unavailable | Warning; checkpointer is `None`; run continues |
+| Browser MCP unavailable | Warning; browser tools are `[]`; coding continues |
 | Write attempted in read-only phase | Denied by filesystem permissions |
 
 # Extension Points
 
 - Add a tool: build a `BaseTool` and pass it through `AgentDefinition.tools`.
+- Add a browser tool: `BrowserService` filtering and `McpBrowserHelper` transport.
 - Add a subagent: populate `AgentDefinition.subagents` in `AgentFactory`.
 - Change model defaults: `Settings.model` / `OPENENG_MODEL`.
 - Change permissions: `DeepAgentHelper.create`; keep the read-only contract intact.

@@ -1,8 +1,8 @@
 ---
 type: Architecture
 title: CLI entrypoint
-description: main.py builds the DI container, registers five argparse commands, dispatches one handler, and maps domain errors to exit codes.
-tags: [architecture, cli, entrypoint, argparse]
+description: main.py builds the DI container, registers five argparse commands, dispatches one async handler through asyncio.run, and maps domain errors to exit codes.
+tags: [architecture, cli, entrypoint, argparse, async]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [providers]
@@ -26,13 +26,14 @@ The parser requires a subcommand (`add_subparsers(..., required=True)`).
 
 # Flow
 
-1. `main()` calls `Settings.from_env()`.
-2. `build_container(settings)` registers every provider and returns a `Container`.
-3. `build_parser(container)` resolves each use case or command **once**, at parser construction time, and stores `command.handle` as the subparser default.
-4. `parse_args()` selects the handler.
-5. The handler executes and returns an `int`.
-6. `OpenEngError` is printed to stderr as `openeng: <message>` and returns `1`.
-7. `KeyboardInterrupt` returns `130`.
+1. `main()` calls `asyncio.run(_dispatch(argv))`.
+2. `_dispatch` calls `Settings.from_env()`.
+3. `build_container(settings)` registers every provider and returns a `Container`.
+4. `build_parser(container)` resolves each use case or command **once**, at parser construction time, and stores `command.handle` as the subparser default.
+5. `parse_args()` selects the handler.
+6. `await args.handler(args)` executes and returns an `int`.
+7. `OpenEngError` is printed to stderr as `openeng: <message>` and returns `1`.
+8. `KeyboardInterrupt` returns `130`.
 
 Because handlers are resolved before dispatch, every command's object graph is instantiated eagerly when `main()` runs. A binding error surfaces at startup, not mid-phase.
 
@@ -52,7 +53,7 @@ Commands only:
 
 - declare argparse arguments,
 - build the input DTO,
-- call the use case,
+- `await` the use case,
 - print a short result.
 
 They do not scan files, call agents, or write artifacts. See [Layers](/architecture/layers.md).

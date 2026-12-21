@@ -1,6 +1,6 @@
 """Thin wrapper over the LangGraph Redis checkpointer. No logic."""
 
-from langgraph.checkpoint.redis import RedisSaver
+from langgraph.checkpoint.redis import AsyncRedisSaver
 
 from openeng.config import Settings
 
@@ -12,7 +12,7 @@ class RedisCheckpointHelper:
     def configured(self) -> bool:
         return bool(self._settings.redis_url)
 
-    def create(self) -> RedisSaver:
-        saver = RedisSaver(redis_url=self._settings.redis_url)
-        saver.setup()
+    async def create(self) -> AsyncRedisSaver:
+        saver = AsyncRedisSaver(redis_url=self._settings.redis_url)
+        await saver.setup()
         return saver

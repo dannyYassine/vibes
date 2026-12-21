@@ -9,6 +9,7 @@ import re
 from openeng.errors import ArtifactMissingError
 from openeng.modules.agent.factories.agent_factory import AgentFactory
 from openeng.modules.agent.services.agent import Agent
+from openeng.modules.browser.services.browser_service import BrowserService
 from openeng.modules.coding.models.code_result import CodeResult
 from openeng.modules.developer.services.developer_service import DeveloperService
 from openeng.modules.developer.tools.ask_developer import build_ask_developer_tool
@@ -30,6 +31,7 @@ class CodingPhaseService:
         repository: WorkspaceRepository,
         run_service: RunService,
         developer_service: DeveloperService,
+        browser_service: BrowserService,
     ) -> None:
         self._agent = agent
         self._agent_factory = agent_factory
@@ -37,8 +39,9 @@ class CodingPhaseService:
         self._repository = repository
         self._run_service = run_service
         self._developer_service = developer_service
+        self._browser_service = browser_service
 
-    def run(self, workspace: str, feedback: str = "") -> CodeResult:
+    async def run(self, workspace: str, feedback: str = "") -> CodeResult:
         workspace = self._files_service.ensure_workspace(workspace)
         enrichment = self._repository.load_enrichment(workspace)
         if enrichment is None:
@@ -47,15 +50,19 @@ class CodingPhaseService:
         if plan is None:
             raise ArtifactMissingError("plan.json", f'plan {workspace} "<task>"')
 
-        definition = self._agent_factory.coder_agent(
-            workspace,
-            enrichment,
-            plan,
-            feedback,
-            tools=[build_ask_developer_tool(self._developer_service, workspace)],
-        )
-        with self._run_service.record("coding", workspace):
-            summary = self._agent.invoke(definition, CODING_TASK)
+        async with self._browser_service.tools() as browser_tools:
+            definition = self._agent_factory.coder_agent(
+                workspace,
+                enrichment,
+                plan,
+                feedback,
+                tools=[
+                    build_ask_developer_tool(self._developer_service, workspace),
+                    *browser_tools,
+                ],
+            )
+            async with self._run_service.record("coding", workspace):
+                summary = await self._agent.ainvoke(definition, CODING_TASK)
         result = CodeResult(
             workspace=workspace,
             summary=summary,

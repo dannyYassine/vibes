@@ -18,7 +18,7 @@ modules: [checkpoint]
 |---|---|---|---|
 | `src/openeng/modules/checkpoint/tests/test_checkpoint_service.py::test_no_redis_url_yields_none` | unit | No `REDIS_URL` yields no checkpointer | unconfigured `RedisCheckpointHelper` |
 | `src/openeng/modules/checkpoint/tests/test_checkpoint_service.py::test_redis_outage_degrades_to_none` | unit | Redis failure prints a warning and yields `None` | `ExplodingHelper` |
-| `src/openeng/modules/checkpoint/tests/test_redis_checkpoint_helper.py` | integration, `integration_db` | `RedisSaver` is created and `setup()` runs | real Redis Stack |
+| `src/openeng/modules/checkpoint/tests/test_redis_checkpoint_helper.py` | integration, `integration_db` | `AsyncRedisSaver` is created and `await setup()` runs | real Redis Stack |
 
 # Commands
 

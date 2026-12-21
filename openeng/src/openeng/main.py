@@ -1,6 +1,7 @@
 """CLI entrypoint: parse argv, resolve the command from the container, run it."""
 
 import argparse
+import asyncio
 import sys
 from collections.abc import Sequence
 
@@ -67,12 +68,16 @@ def build_parser(container) -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+async def _dispatch(argv: Sequence[str] | None) -> int:
     container = build_container(Settings.from_env())
     parser = build_parser(container)
     args = parser.parse_args(argv)
+    return int(await args.handler(args))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     try:
-        return int(args.handler(args))
+        return asyncio.run(_dispatch(argv))
     except OpenEngError as error:
         print(f"openeng: {error}", file=sys.stderr)
         return 1

@@ -1,5 +1,7 @@
 """Agent unit tests. The DeepAgentHelper and CheckpointService are fakes."""
 
+from contextlib import asynccontextmanager
+
 import pytest
 
 from openeng.config import Settings
@@ -39,7 +41,7 @@ class FakeHelper:
         }
         return "graph"
 
-    def invoke(self, graph, task, thread_id=None):
+    async def ainvoke(self, graph, task, thread_id=None):
         self.thread_id = thread_id
         if self.error:
             raise self.error
@@ -50,10 +52,9 @@ class FakeCheckpoints:
     def __init__(self, saver=None):
         self.saver = saver
 
-    def checkpointer(self):
-        from contextlib import nullcontext
-
-        return nullcontext(self.saver)
+    @asynccontextmanager
+    async def checkpointer(self):
+        yield self.saver
 
 
 def definition(read_only: bool = True) -> AgentDefinition:
@@ -70,10 +71,12 @@ def settings() -> Settings:
     return Settings(model="fallback", openrouter_api_key="test-key")
 
 
-def test_assembles_sdk_arguments_and_returns_final_text():
+async def test_assembles_sdk_arguments_and_returns_final_text():
     helper = FakeHelper()
 
-    text = Agent(helper, settings(), FakeCheckpoints()).invoke(definition(), "the task")
+    text = await Agent(helper, settings(), FakeCheckpoints()).ainvoke(
+        definition(), "the task"
+    )
 
     assert text == "done"
     assert helper.model_id == "deepseek/deepseek-v4.1-flash-1017"
@@ -84,43 +87,47 @@ def test_assembles_sdk_arguments_and_returns_final_text():
     assert helper.thread_id is None
 
 
-def test_checkpointer_is_passed_and_thread_id_follows_phase_name():
+async def test_checkpointer_is_passed_and_thread_id_follows_phase_name():
     helper = FakeHelper()
 
-    Agent(helper, settings(), FakeCheckpoints(saver="redis")).invoke(definition(), "x")
+    await Agent(helper, settings(), FakeCheckpoints(saver="redis")).ainvoke(
+        definition(), "x"
+    )
 
     assert helper.created["checkpointer"] == "redis"
     assert helper.thread_id == "planning"
 
 
-def test_extracts_text_blocks_from_content_list():
+async def test_extracts_text_blocks_from_content_list():
     blocks = [{"type": "text", "text": "a"}, {"type": "text", "text": "b"}]
     helper = FakeHelper(result={"messages": [FakeMessage(blocks)]})
 
-    assert Agent(helper, settings(), FakeCheckpoints()).invoke(definition(), "x") == "a\nb"
+    assert (
+        await Agent(helper, settings(), FakeCheckpoints()).ainvoke(definition(), "x")
+    ) == "a\nb"
 
 
-def test_sdk_error_becomes_agent_run_error():
+async def test_sdk_error_becomes_agent_run_error():
     helper = FakeHelper(error=RuntimeError("boom"))
 
     with pytest.raises(AgentRunError, match="planning failed: boom"):
-        Agent(helper, settings(), FakeCheckpoints()).invoke(definition(), "x")
+        await Agent(helper, settings(), FakeCheckpoints()).ainvoke(definition(), "x")
 
 
-def test_empty_reply_is_an_error():
+async def test_empty_reply_is_an_error():
     helper = FakeHelper(result={"messages": []})
 
     with pytest.raises(AgentRunError, match="no text"):
-        Agent(helper, settings(), FakeCheckpoints()).invoke(definition(), "x")
+        await Agent(helper, settings(), FakeCheckpoints()).ainvoke(definition(), "x")
 
 
-def test_missing_api_key_fails_before_the_sdk_is_touched(monkeypatch):
+async def test_missing_api_key_fails_before_the_sdk_is_touched(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     helper = FakeHelper()
 
     with pytest.raises(AgentRunError, match="OPENROUTER_API_KEY is not set"):
-        Agent(helper, Settings(openrouter_api_key=None), FakeCheckpoints()).invoke(
-            definition(), "x"
-        )
+        await Agent(
+            helper, Settings(openrouter_api_key=None), FakeCheckpoints()
+        ).ainvoke(definition(), "x")
 
     assert helper.created is None

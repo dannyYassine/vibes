@@ -1,11 +1,13 @@
 """Pipeline integration: interrupts, review feedback loops, auto mode."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from langgraph.checkpoint.memory import InMemorySaver
 
 from openeng.modules.checkpoint.services.checkpoint_service import CheckpointService
 from openeng.modules.pipeline.dtos.run_pipeline_dto import RunPipelineDto
+from openeng.modules.pipeline.services.pipeline_service import PipelineService
 from openeng.modules.pipeline.usecases.run_pipeline_pipeline_use_case import (
     RunPipelinePipelineUseCase,
 )
@@ -20,10 +22,18 @@ class MemoryCheckpoints(CheckpointService):
     def __init__(self) -> None:
         pass
 
-    def checkpointer(self):
-        from contextlib import nullcontext
+    @asynccontextmanager
+    async def checkpointer(self):
+        yield InMemorySaver()
 
-        return nullcontext(InMemorySaver())
+
+class _NoCheckpoints(CheckpointService):
+    def __init__(self) -> None:
+        pass
+
+    @asynccontextmanager
+    async def checkpointer(self):
+        yield None
 
 
 def build(tmp_path: Path, agent: FakeAgent, answers: list[str] | None = None):
@@ -34,21 +44,18 @@ def build(tmp_path: Path, agent: FakeAgent, answers: list[str] | None = None):
     return container, prompt
 
 
-def run(container, workspace: Path, auto: bool = False):
-    return RunPipelinePipelineUseCase(
-        container.resolve(__import__(
-            "openeng.modules.pipeline.services.pipeline_service",
-            fromlist=["PipelineService"],
-        ).PipelineService),
+async def run(container, workspace: Path, auto: bool = False):
+    return await RunPipelinePipelineUseCase(
+        container.resolve(PipelineService),
         container.resolve(CheckpointService),
     ).execute(RunPipelineDto(workspace=str(workspace), task="add a flag", auto=auto))
 
 
-def test_auto_mode_runs_all_three_phases_without_asking(tmp_path: Path):
+async def test_auto_mode_runs_all_three_phases_without_asking(tmp_path: Path):
     agent = FakeAgent(reply="1. edit src/app.py\n2. update README.md")
     container, prompt = build(tmp_path, agent)
 
-    state = run(container, tmp_path, auto=True)
+    state = await run(container, tmp_path, auto=True)
 
     assert state["code_summary"].startswith("1. edit src/app.py")
     assert prompt.printed == []
@@ -59,11 +66,11 @@ def test_auto_mode_runs_all_three_phases_without_asking(tmp_path: Path):
     ]
 
 
-def test_review_feedback_reruns_the_phase(tmp_path: Path):
+async def test_review_feedback_reruns_the_phase(tmp_path: Path):
     agent = FakeAgent(reply="1. edit src/app.py\n2. update README.md")
     container, prompt = build(tmp_path, agent, answers=["make the brief shorter", ""])
 
-    state = run(container, tmp_path)
+    state = await run(container, tmp_path)
 
     assert state["code_summary"].startswith("1. edit src/app.py")
     names = [call[0].name for call in agent.calls]
@@ -71,36 +78,24 @@ def test_review_feedback_reruns_the_phase(tmp_path: Path):
     assert prompt.printed
 
 
-def test_missing_checkpointer_falls_back_to_memory(tmp_path: Path):
+async def test_missing_checkpointer_falls_back_to_memory(tmp_path: Path):
     agent = FakeAgent(reply="1. edit src/app.py\n2. update README.md")
     container, _ = build(tmp_path, agent)
     container.bind(CheckpointService, lambda _: _NoCheckpoints())
 
-    state = run(container, tmp_path, auto=True)
+    state = await run(container, tmp_path, auto=True)
 
     assert state["code_summary"].startswith("1. edit src/app.py")
 
 
-class _NoCheckpoints(CheckpointService):
-    def __init__(self) -> None:
-        pass
-
-    def checkpointer(self):
-        from contextlib import nullcontext
-
-        return nullcontext(None)
-
-
-def test_second_run_does_not_inherit_previous_feedback(tmp_path: Path):
+async def test_second_run_does_not_inherit_previous_feedback(tmp_path: Path):
     agent = FakeAgent(reply="1. edit src/app.py\n2. update README.md")
-    container, _ = build(
-        tmp_path, agent, answers=["change it", "", "", ""]
-    )
+    container, _ = build(tmp_path, agent, answers=["change it", "", "", ""])
 
-    run(container, tmp_path)
+    await run(container, tmp_path)
     names_first = [call[0].name for call in agent.calls]
     agent.calls.clear()
-    run(container, tmp_path, auto=True)
+    await run(container, tmp_path, auto=True)
 
     assert names_first.count("enrichment") == 2
     # second run approves immediately: each phase exactly once

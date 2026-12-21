@@ -55,16 +55,18 @@ class PipelineGraph:
         graph.add_edge("code", END)
         return graph.compile(checkpointer=checkpointer)
 
-    def _enrich(self, state: PipelineState) -> dict[str, Any]:
-        enrichment = self._enrichment.run(state["workspace"], state.get("feedback", ""))
+    async def _enrich(self, state: PipelineState) -> dict[str, Any]:
+        enrichment = await self._enrichment.run(
+            state["workspace"], state.get("feedback", "")
+        )
         return {
             "enrichment_brief": enrichment.brief,
             "current_phase": "enrichment",
             "approval": "",
         }
 
-    def _plan(self, state: PipelineState) -> dict[str, Any]:
-        plan = self._planning.run(
+    async def _plan(self, state: PipelineState) -> dict[str, Any]:
+        plan = await self._planning.run(
             state["workspace"], state["task"], state.get("feedback", "")
         )
         return {
@@ -73,15 +75,15 @@ class PipelineGraph:
             "approval": "",
         }
 
-    def _code(self, state: PipelineState) -> dict[str, Any]:
-        result = self._coding.run(state["workspace"], state.get("feedback", ""))
+    async def _code(self, state: PipelineState) -> dict[str, Any]:
+        result = await self._coding.run(state["workspace"], state.get("feedback", ""))
         return {
             "code_summary": result.summary,
             "touched_files": result.touched_files,
             "current_phase": "coding",
         }
 
-    def _review_enrichment(self, state: PipelineState) -> dict[str, Any]:
+    async def _review_enrichment(self, state: PipelineState) -> dict[str, Any]:
         answer = interrupt(
             {
                 "phase": "enrichment",
@@ -94,7 +96,7 @@ class PipelineGraph:
         )
         return {"approval": str(answer or ""), "feedback": str(answer or "")}
 
-    def _review_plan(self, state: PipelineState) -> dict[str, Any]:
+    async def _review_plan(self, state: PipelineState) -> dict[str, Any]:
         answer = interrupt(
             {
                 "phase": "planning",

@@ -1,8 +1,8 @@
 ---
 type: Feature
 title: Pipeline
-description: RunPipelinePipelineUseCase chains enrichment, planning, and coding through a LangGraph with interrupt-based reviews and a 10-round cap.
-tags: [feature, pipeline, langgraph, review]
+description: RunPipelinePipelineUseCase chains enrichment, planning, and coding through an async LangGraph with interrupt-based reviews and a 10-round cap.
+tags: [feature, pipeline, langgraph, review, async]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [pipeline]
@@ -15,7 +15,7 @@ Provide one command that performs all three phases while giving the developer re
 # Flow
 
 1. `RunPipelinePipelineUseCase.execute(dto)` opens `CheckpointService.checkpointer()`.
-2. `PipelineService.run(workspace, task, checkpointer or InMemorySaver(), auto)` builds and invokes the graph.
+2. `await PipelineService.run(workspace, task, checkpointer or InMemorySaver(), auto)` builds and invokes the async graph.
 3. `enrich` runs; `review_enrichment` interrupts with the brief.
 4. A blank answer approves and routes to `plan`; a non-blank answer re-runs `enrich` with feedback.
 5. `plan` runs; `review_plan` interrupts with the plan; the same approve/retry rule applies.

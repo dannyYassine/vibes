@@ -18,8 +18,8 @@ modules: [coding]
 
 # Flow
 
-1. `execute(dto)` calls `CodingPhaseService.run(dto.workspace)`.
-2. The phase service loads both artifacts, builds the writable coding agent with `ask_developer`, invokes it, parses touched files, and saves `code-result.json`.
+1. `await execute(dto)` calls `await CodingPhaseService.run(dto.workspace)`.
+2. The phase service loads both artifacts, builds the writable coding agent with `ask_developer` and optional browser tools, awaits it, parses touched files, and saves `code-result.json`.
 3. The command prints the summary, the touched-file list, and the artifact path.
 
 # Output

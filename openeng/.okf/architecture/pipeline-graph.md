@@ -1,10 +1,10 @@
 ---
 type: Architecture
 title: Pipeline graph
-description: LangGraph StateGraph wires enrich, review, plan, review, code; interrupts become developer questions and non-blank answers re-run the phase.
-tags: [architecture, langgraph, pipeline, interrupts, review]
+description: Async LangGraph StateGraph wires enrich, review, plan, review, code; interrupts become developer questions and non-blank answers re-run the phase.
+tags: [architecture, langgraph, pipeline, interrupts, review, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [pipeline, enrichment, planning, coding, developer]
 ---
 
@@ -38,11 +38,11 @@ START -> enrich -> review_enrichment -> plan -> review_plan -> code -> END
                       +--------------------------+
 ```
 
-- `_enrich` calls `EnrichmentPhaseService.run(workspace, feedback)` and resets `approval`.
-- `_plan` calls `PlanningPhaseService.run(workspace, task, feedback)` and resets `approval`.
-- `_code` calls `CodingPhaseService.run(workspace, feedback)` and writes summary and touched files.
+- `_enrich` awaits `EnrichmentPhaseService.run(workspace, feedback)` and resets `approval`.
+- `_plan` awaits `PlanningPhaseService.run(workspace, task, feedback)` and resets `approval`.
+- `_code` awaits `CodingPhaseService.run(workspace, feedback)` and writes summary and touched files.
 - `_review_enrichment` and `_review_plan` call `interrupt(payload)` and return `approval` and `feedback` set to the answer.
-- `_route` returns `"retry"` when `approval` is truthy, otherwise `"next"`.
+- `_route` is sync and returns `"retry"` when `approval` is truthy, otherwise `"next"`.
 
 A blank answer is falsy, so it approves. Any non-blank answer retries the same phase with that answer as feedback.
 
@@ -56,27 +56,27 @@ A blank answer is falsy, so it approves. Any non-blank answer retries the same p
 }
 ```
 
-`PipelineService` reads `snapshot.interrupts[0].value` and passes `phase`, `question`, and `body` to `DeveloperService.ask`.
+`PipelineService` reads `snapshot.interrupts[0].value` and passes `phase`, `question`, and `body` to `DeveloperService.ask` through `asyncio.to_thread`, so blocking `input()` does not block the event loop.
 
 # Driver Loop
 
-`PipelineService.run(workspace, task, checkpointer, auto=False)`:
+`async PipelineService.run(workspace, task, checkpointer, auto=False)`:
 
 1. Build the graph with the supplied checkpointer.
 2. Create a unique thread ID: `pipeline:<uuid4hex>`.
-3. Invoke the initial state.
+3. `await graph.ainvoke(initial_state, config)`.
 4. Loop at most `MAX_REVIEW_ROUNDS = 10` times:
-   - `snapshot = graph.get_state(config)`.
+   - `snapshot = await graph.aget_state(config)`.
    - No interrupts: return the result.
    - `auto=True`: resume with `""` without asking.
-   - Otherwise ask the developer and resume with `Command(resume=answer)`.
+   - Otherwise await the developer answer and `await graph.ainvoke(Command(resume=answer), config)`.
 5. More than 10 review rounds raises `RuntimeError("too many developer review rounds")`.
 
 The unique thread ID prevents a second run from inheriting the previous run's feedback or approval state. The inner `Agent` calls still use phase-name thread IDs; see [Agent runtime](/architecture/agent-runtime.md).
 
 # Checkpointer Fallback
 
-`RunPipelinePipelineUseCase.execute` opens `CheckpointService.checkpointer()`. If Redis is not configured or unavailable, it falls back to `InMemorySaver()`. The graph still runs; it just cannot resume after a crash.
+`RunPipelinePipelineUseCase.execute` is async and opens `CheckpointService.checkpointer()` as an async context manager. If Redis is not configured or unavailable, it falls back to `InMemorySaver()`. The graph still runs; it just cannot resume after a crash.
 
 # Invariants
 

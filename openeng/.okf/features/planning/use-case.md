@@ -19,7 +19,7 @@ modules: [planning]
 
 # Flow
 
-1. `execute(dto)` calls `PlanningPhaseService.run(dto.workspace, dto.task)`.
+1. `await execute(dto)` awaits `PlanningPhaseService.run(dto.workspace, dto.task)`.
 2. The phase service resolves the workspace, loads `enrichment.json`, builds the read-only planning agent, invokes it, parses the plan, and saves `plan.json`.
 3. The command prints the task, each numbered step, the step count, and the artifact path.
 

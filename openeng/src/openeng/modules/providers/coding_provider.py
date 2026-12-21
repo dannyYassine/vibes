@@ -3,6 +3,7 @@
 from openeng.container import Container
 from openeng.modules.agent.factories.agent_factory import AgentFactory
 from openeng.modules.agent.services.agent import Agent
+from openeng.modules.browser.services.browser_service import BrowserService
 from openeng.modules.coding.services.coding_phase_service import CodingPhaseService
 from openeng.modules.coding.usecases.apply_code_coding_use_case import ApplyCodeCodingUseCase
 from openeng.modules.developer.services.developer_service import DeveloperService
@@ -21,6 +22,7 @@ def register_coding(container: Container) -> None:
             repository=c.resolve(WorkspaceRepository),
             run_service=c.resolve(RunService),
             developer_service=c.resolve(DeveloperService),
+            browser_service=c.resolve(BrowserService),
         ),
     )
     container.bind(

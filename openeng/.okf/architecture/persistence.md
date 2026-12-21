@@ -1,10 +1,10 @@
 ---
 type: Architecture
 title: Persistence
-description: Phase artifacts are atomic JSON under .openeng; Postgres stores run history and Redis stores LangGraph checkpoints, both optional and degrading with warnings.
-tags: [architecture, persistence, postgres, redis, json]
+description: Phase artifacts are atomic JSON under .openeng; Postgres stores run history and Redis stores async LangGraph checkpoints, all optional and degrading with warnings.
+tags: [architecture, persistence, postgres, redis, json, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [workspace, runs, checkpoint]
 ---
 
@@ -79,14 +79,14 @@ If `DATABASE_URL` is unset, `NullRunRepository` is bound and saves are no-ops. I
 
 # Redis Checkpoints
 
-`RedisCheckpointHelper.create()` builds `RedisSaver(redis_url=...)` and calls `setup()`. `CheckpointService` only tries when `REDIS_URL` is set; any exception prints `openeng: checkpointing disabled: ...` and yields `None`.
+`RedisCheckpointHelper.create()` is async: it builds `AsyncRedisSaver(redis_url=...)` and awaits `setup()`. `CheckpointService.checkpointer()` is an async context manager; it only tries when `REDIS_URL` is set; any exception prints `openeng: checkpointing disabled: ...` and yields `None`.
 
 The checkpointer is used twice:
 
 - by `Agent` for each phase invocation, with `thread_id` equal to the phase name;
 - by `PipelineService` for the review graph, with a unique `pipeline:<uuid>` thread.
 
-Redis Stack is required because the saver needs RediSearch. Plain Redis is not enough.
+Redis Stack is required because the saver needs RediSearch. Plain Redis is not enough. The async graph uses `AsyncRedisSaver`; the sync `RedisSaver` is not used.
 
 # Why `.openeng` Is Skipped
 
@@ -95,6 +95,8 @@ Redis Stack is required because the saver needs RediSearch. Plain Redis is not e
 # Known Risks
 
 - Per-phase `Agent` thread IDs are not unique per run or workspace; with Redis enabled, phase memory can bleed between runs.
+- `AsyncRedisSaver.setup()` runs on every saver creation; it is idempotent but adds latency.
+- Browser screenshots and snapshots, if persisted, may contain secrets; store them under `.openeng/` and out of git.
 - `PostgresRunRepository` opens a connection per save and never closes the pool because there is none; fine for a CLI, not for a server.
 - Artifacts may contain code snippets or file paths; they are plain JSON with no encryption.
 

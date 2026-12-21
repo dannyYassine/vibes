@@ -1,8 +1,8 @@
 ---
 type: Feature
 title: Checkpoint
-description: CheckpointService hands out a Redis-backed LangGraph saver when REDIS_URL is configured, and degrades to no checkpointer with a warning.
-tags: [feature, checkpoint, redis, langgraph]
+description: CheckpointService hands out an async Redis-backed LangGraph saver when REDIS_URL is configured, and degrades to no checkpointer with a warning.
+tags: [feature, checkpoint, redis, langgraph, async]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [checkpoint]
@@ -16,20 +16,20 @@ Give LangGraph durable state without making Redis mandatory. The pipeline can re
 
 | Component | Path | Responsibility |
 |---|---|---|
-| `CheckpointService` | `modules/checkpoint/services/checkpoint_service.py` | Configured-or-degrade policy, context manager |
-| `RedisCheckpointHelper` | `modules/checkpoint/helpers/redis_checkpoint_helper.py` | `RedisSaver` construction and `setup()` |
+| `CheckpointService` | `modules/checkpoint/services/checkpoint_service.py` | Configured-or-degrade policy, async context manager |
+| `RedisCheckpointHelper` | `modules/checkpoint/helpers/redis_checkpoint_helper.py` | `AsyncRedisSaver` construction and `await setup()` |
 
 # Flow
 
 1. `CheckpointService.checkpointer()` checks `settings.redis_url`.
 2. If unset, yields `None`.
-3. If set, calls `RedisCheckpointHelper.create()`.
-4. On success, yields the `RedisSaver`; on any exception, prints `openeng: checkpointing disabled: ...` to stderr and yields `None`.
-5. The caller closes the context; the saver has no explicit close method in this wrapper.
+3. If set, awaits `RedisCheckpointHelper.create()`.
+4. On success, yields the `AsyncRedisSaver`; on any exception, prints `openeng: checkpointing disabled: ...` to stderr and yields `None`.
+5. The caller closes the async context; the saver has no explicit close method in this wrapper.
 
 # Consumers
 
-- `Agent.invoke` opens a checkpointer per phase run.
+- `Agent.ainvoke` opens a checkpointer per phase run.
 - `RunPipelinePipelineUseCase` opens one for the review graph.
 - The pipeline falls back to `InMemorySaver` when the service yields `None`.
 
@@ -38,7 +38,7 @@ Give LangGraph durable state without making Redis mandatory. The pipeline can re
 | Variable | Effect |
 |---|---|
 | `REDIS_URL` unset | No checkpointer |
-| `REDIS_URL` set | `RedisSaver(redis_url=...)` plus `setup()` |
+| `REDIS_URL` set | `AsyncRedisSaver(redis_url=...)` plus `await setup()` |
 | Redis unreachable | Warning, no checkpointer |
 
 Redis Stack is required for RediSearch. The Compose service uses `redis/redis-stack-server:7.4.0-v8`.
@@ -53,7 +53,7 @@ Redis Stack is required for RediSearch. The Compose service uses `redis/redis-st
 
 - Add a different saver: extend `CheckpointService` with another helper.
 - Change degradation behavior: `CheckpointService.checkpointer`.
-- Namespace threads: change `Agent.invoke` and `PipelineService.run`.
+- Namespace threads: change `Agent.ainvoke` and `PipelineService.run`.
 
 # Tests
 

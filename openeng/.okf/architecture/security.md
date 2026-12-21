@@ -1,11 +1,11 @@
 ---
 type: Architecture
 title: Security and trust boundaries
-description: Writes are confined by a virtual filesystem root, scans skip common secrets, and the coding agent has no shell or git access; isolation is path-based, not process-based.
-tags: [architecture, security, trust-boundary, secrets]
+description: Writes are confined by a virtual filesystem root, scans skip common secrets, and the coding agent has no shell or git access; browser tools add a filtered Playwright MCP surface.
+tags: [architecture, security, trust-boundary, secrets, browser]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent, workspace, coding, developer, pipeline]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser, workspace, coding, developer, pipeline]
 ---
 
 # Trust Boundaries
@@ -17,6 +17,7 @@ modules: [agent, workspace, coding, developer, pipeline]
 | Secret scanning | Skip `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, lock/min/map files | Pattern-based; cannot catch every secret |
 | Binary handling | Skip known binary suffixes; null-byte check on first 1024 chars | Unknown binary formats may slip through |
 | Shell execution | No shell tool | Agent cannot run tests or arbitrary commands |
+| Browser | Filtered Playwright MCP tools; no arbitrary JS or file upload | Navigation is not origin-restricted yet |
 | Git | No git operations | Agent edits the working tree only |
 | Developer input | Terminal only; no HTTP/Slack delivery | Non-interactive runs fail the coding question |
 
@@ -36,21 +37,23 @@ Repository content is untrusted input. A malicious `README.md` or source comment
 
 - read-only phases cannot write,
 - coding writes only under the workspace root,
-- no shell or network tool is exposed to the agent,
+- no shell tool is exposed to the agent,
+- browser tools are filtered and exclude arbitrary JS/file upload, but the agent can navigate to any URL,
 - the system prompt tells the agent to follow the plan and ask when unsure.
 
 There is no content sanitization or instruction hierarchy beyond the system prompt. Do not point the agent at a repository whose contents you do not trust.
 
 # Artifact Exposure
 
-`.openeng/*.json` may contain code excerpts, file paths, and agent summaries. It is plain JSON, not encrypted. It is skipped by future scans, but it remains on disk and may be committed accidentally if `.gitignore` is absent in the target repo. `openeng/.gitignore` ignores `.env`, not `.openeng/` in target repos.
+`.openeng/*.json` may contain code excerpts, file paths, and agent summaries. Browser snapshots and screenshots may contain page content, tokens, or account data. These are plain files, not encrypted. `.openeng` is skipped by future scans, but it remains on disk and may be committed accidentally if `.gitignore` is absent in the target repo. `openeng/.gitignore` ignores `.env`, not `.openeng/` in target repos.
 
 # Container Posture
 
 - The Docker image runs as root.
 - The workspace is bind-mounted read-write.
-- Postgres and Redis are published on host ports.
-- The container has outbound network access to OpenRouter.
+- Postgres, Redis, and Playwright MCP are published on host ports.
+- Playwright runs headless Chromium with `--no-sandbox`.
+- The container has outbound network access to OpenRouter and the browser sidecar.
 
 For shared hosts, bind ports to loopback, run as a non-root user, and mount only the intended repository.
 
@@ -58,8 +61,9 @@ For shared hosts, bind ports to loopback, run as a non-root user, and mount only
 
 - No process isolation, seccomp, or container-per-run sandbox.
 - No secret redaction beyond filename patterns.
+- No browser URL allowlist; navigation is guided by the prompt, not enforced.
 - No authentication or authorization; this is a local CLI.
-- No audit log beyond `runs` and `questions.json`.
+- No audit log beyond `runs`, `questions.json`, and browser artifacts.
 
 # Related
 

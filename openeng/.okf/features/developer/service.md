@@ -4,7 +4,7 @@ title: DeveloperService
 description: Service-helper that owns question recording, TTY policy, rendering, and answer persistence for all developer communication.
 tags: [reference, developer, service, policy]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [developer]
 ---
 
@@ -35,8 +35,8 @@ DeveloperService(helper: TerminalPromptHelper, repository: WorkspaceRepository)
 
 # Used By
 
-- `PipelineService._ask` for review gates.
-- `build_ask_developer_tool` for coding questions.
+- `PipelineService._ask` for review gates, through `asyncio.to_thread` so `input()` does not block the event loop.
+- `build_ask_developer_tool` for coding questions; sync tools run through the tool executor.
 - `ListQuestionsDeveloperCommand` reads the same repository.
 
 # Related

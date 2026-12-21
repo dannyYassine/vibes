@@ -9,5 +9,5 @@ class CreatePlanPlanningUseCase:
     def __init__(self, phase_service: PlanningPhaseService) -> None:
         self._phase_service = phase_service
 
-    def execute(self, dto: CreatePlanPlanningDto) -> Plan:
-        return self._phase_service.run(dto.workspace, dto.task)
+    async def execute(self, dto: CreatePlanPlanningDto) -> Plan:
+        return await self._phase_service.run(dto.workspace, dto.task)

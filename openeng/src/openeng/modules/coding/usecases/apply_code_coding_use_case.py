@@ -9,5 +9,5 @@ class ApplyCodeCodingUseCase:
     def __init__(self, phase_service: CodingPhaseService) -> None:
         self._phase_service = phase_service
 
-    def execute(self, dto: ApplyCodeCodingDto) -> CodeResult:
-        return self._phase_service.run(dto.workspace)
+    async def execute(self, dto: ApplyCodeCodingDto) -> CodeResult:
+        return await self._phase_service.run(dto.workspace)

@@ -16,10 +16,10 @@ class RecordingRunRepository(RunRepository):
         self.runs.append(run)
 
 
-def test_record_saves_success():
+async def test_record_saves_success():
     repository = RecordingRunRepository()
 
-    with RunService(repository).record("planning", "/ws"):
+    async with RunService(repository).record("planning", "/ws"):
         pass
 
     assert repository.runs[0].phase == "planning"
@@ -27,11 +27,11 @@ def test_record_saves_success():
     assert repository.runs[0].finished_at is not None
 
 
-def test_record_saves_failure_then_reraises():
+async def test_record_saves_failure_then_reraises():
     repository = RecordingRunRepository()
 
     try:
-        with RunService(repository).record("coding", "/ws"):
+        async with RunService(repository).record("coding", "/ws"):
             raise RuntimeError("agent exploded")
     except RuntimeError:
         pass
@@ -40,10 +40,10 @@ def test_record_saves_failure_then_reraises():
     assert "agent exploded" in repository.runs[0].summary
 
 
-def test_history_outage_does_not_break_the_phase(capsys):
+async def test_history_outage_does_not_break_the_phase(capsys):
     repository = RecordingRunRepository(error=OSError("postgres down"))
 
-    with RunService(repository).record("enrichment", "/ws"):
+    async with RunService(repository).record("enrichment", "/ws"):
         pass
 
     assert "run history unavailable" in capsys.readouterr().err

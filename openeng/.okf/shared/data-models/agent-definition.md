@@ -2,10 +2,10 @@
 type: Domain Entity
 title: AgentDefinition
 description: "Frozen dataclass describing one agent run: name, model, system prompt, workspace, read-only flag, subagents, and tools."
-tags: [domain, agent, model, dataclass]
+tags: [domain, agent, model, dataclass, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser]
 ---
 
 # Fields
@@ -29,7 +29,8 @@ modules: [agent]
 - Frozen: no mutation after construction.
 - Imports `BaseTool` from `langchain_core`, but no vendor SDK.
 - There is no `permissions` field; `DeepAgentHelper` derives permissions from `read_only`.
-- `Agent.invoke` uses `definition.model or settings.model`, so an empty model string falls back.
+- `tools` may contain sync tools (`ask_developer`) and async MCP tools (`browser_*`).
+- `Agent.ainvoke` uses `definition.model or settings.model`, so an empty model string falls back.
 
 # Used By
 

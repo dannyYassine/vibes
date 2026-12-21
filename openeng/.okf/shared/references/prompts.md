@@ -1,10 +1,10 @@
 ---
 type: Reference
 title: Prompts
-description: Phase system prompts for enrichment, planning, and coding, including feedback blocks and output constraints.
-tags: [reference, prompts, llm, phases]
+description: Phase system prompts for enrichment, planning, and coding, including feedback blocks, browser verification, and output constraints.
+tags: [reference, prompts, llm, phases, browser]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
 modules: [enrichment, planning, coding]
 ---
 
@@ -51,7 +51,10 @@ Feedback is appended as a developer review block asking for a corrected plan.
 - do not create files unless a plan step requires it,
 - do not run shell commands or touch files outside the workspace,
 - call `ask_developer` when the brief and plan do not cover something; never invent a requirement,
+- when `OPENENG_PREVIEW_URL` is set, open it after edits and verify with `browser_snapshot`, console, and network; screenshots are secondary,
 - reply with a short file-by-file summary and anything undone.
+
+`coder_system_prompt(brief, plan, feedback="", preview_url="")` injects the browser verification rule only when a preview URL is configured.
 
 Feedback is appended as a developer review block.
 

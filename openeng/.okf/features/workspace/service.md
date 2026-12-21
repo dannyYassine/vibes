@@ -26,6 +26,8 @@ Checks existence and directory status, then returns the resolved absolute path. 
 
 ## `scan(workspace) -> WorkspaceTree`
 
+The method is sync; the enrichment phase calls it through `asyncio.to_thread` so a large repository does not block the event loop.
+
 1. Resolve the root.
 2. Walk files with `iter_files(root, SKIP_DIRS)`; symlinks are skipped by the helper.
 3. Convert to a relative path.

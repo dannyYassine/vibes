@@ -21,8 +21,8 @@ class RunPipelinePipelineCommand:
             help="skip developer reviews; approve every phase automatically",
         )
 
-    def handle(self, args: argparse.Namespace) -> int:
-        state = self._usecase.execute(
+    async def handle(self, args: argparse.Namespace) -> int:
+        state = await self._usecase.execute(
             RunPipelineDto(workspace=args.workspace, task=args.task, auto=args.auto)
         )
         print("")

@@ -17,7 +17,7 @@ class ListQuestionsDeveloperCommand:
     def configure(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("workspace", help="path to the project")
 
-    def handle(self, args: argparse.Namespace) -> int:
+    async def handle(self, args: argparse.Namespace) -> int:
         workspace = self._files_service.ensure_workspace(args.workspace)
         questions = self._repository.load_questions(workspace)
         if not questions:

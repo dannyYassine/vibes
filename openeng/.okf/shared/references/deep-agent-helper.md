@@ -1,11 +1,11 @@
 ---
 type: Reference
 title: DeepAgentHelper
-description: Thin SDK wrapper that builds ChatOpenRouter, assembles the Deep Agent graph with filesystem permissions, and invokes it.
-tags: [reference, agent, deep-agents, openrouter, sdk]
+description: Thin SDK wrapper that builds ChatOpenRouter, assembles the Deep Agent graph with filesystem permissions, and awaits it.
+tags: [reference, agent, deep-agents, openrouter, sdk, async]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser]
 ---
 
 # Source
@@ -56,9 +56,9 @@ and calls `create_deep_agent` with:
 
 Returns the compiled graph.
 
-## `invoke(graph, task, thread_id=None)`
+## `ainvoke(graph, task, thread_id=None)`
 
-Calls `graph.invoke({"messages": [{"role": "user", "content": task}]}, config)` where `config` is `{"configurable": {"thread_id": thread_id}}` when a thread ID is provided, otherwise `None`.
+Calls `await graph.ainvoke({"messages": [{"role": "user", "content": task}]}, config)` where `config` is `{"configurable": {"thread_id": thread_id}}` when a thread ID is provided, otherwise `None`.
 
 # Design Notes
 

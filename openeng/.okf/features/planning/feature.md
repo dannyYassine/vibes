@@ -17,11 +17,11 @@ Turn a task and a project brief into an ordered, file-oriented plan that the cod
 1. `WorkspaceFilesService.ensure_workspace(workspace)` resolves the root.
 2. `WorkspaceRepository.load_enrichment(workspace)` loads the brief; missing raises `ArtifactMissingError`.
 3. `AgentFactory.planner_agent(workspace, enrichment, task, feedback)` builds a read-only definition named `planning`.
-4. `Agent.invoke(definition, PLANNING_TASK)` returns markdown.
+4. `await Agent.ainvoke(definition, PLANNING_TASK)` returns markdown.
 5. `Plan.from_agent_output(workspace, task, markdown)` extracts numbered or bullet steps.
 6. `WorkspaceRepository.save_plan(plan)` writes `.openeng/plan.json`.
 
-The agent call is wrapped in `RunService.record("planning", workspace)`.
+The agent call is wrapped in `async with RunService.record("planning", workspace)`.
 
 # Code
 

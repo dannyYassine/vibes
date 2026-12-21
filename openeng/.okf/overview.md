@@ -1,11 +1,11 @@
 ---
 type: Architecture
 title: System overview
-description: openeng is a CLI coding agent that enriches a workspace, plans a task, and edits code through LangChain Deep Agents and a LangGraph review pipeline.
-tags: [architecture, overview, langchain, langgraph, coding-agent]
+description: openeng is an async CLI coding agent that enriches a workspace, plans a task, edits code, and optionally verifies the result in a browser through Playwright MCP.
+tags: [architecture, overview, langchain, langgraph, coding-agent, async, browser]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
-modules: [agent, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
+modules: [agent, browser, enrichment, planning, coding, pipeline, developer, workspace, checkpoint, runs, providers]
 ---
 
 # What It Is
@@ -24,16 +24,18 @@ The `openeng run <workspace> "<task>"` command chains all three in one LangGraph
 
 ```
 CLI (main.py)
-  -> argparse command
-    -> use case
-      -> phase service
-        -> Agent.invoke(AgentDefinition, task)
-          -> DeepAgentHelper
-            -> ChatOpenRouter (deepseek/deepseek-v4.1-flash-1017)
-            -> create_deep_agent (FilesystemBackend, permissions, tools)
-        -> WorkspaceRepository (.openeng/*.json)
-        -> RunService (Postgres, optional)
-        -> CheckpointService (Redis, optional)
+  -> asyncio.run
+    -> argparse command
+      -> async use case
+        -> async phase service
+          -> Agent.ainvoke(AgentDefinition, task)
+            -> DeepAgentHelper
+              -> ChatOpenRouter (deepseek/deepseek-v4.1-flash-1017)
+              -> create_deep_agent (FilesystemBackend, permissions, tools)
+              -> optional Playwright MCP browser tools
+          -> WorkspaceRepository (.openeng/*.json)
+          -> RunService (Postgres, optional)
+          -> CheckpointService (Redis, optional)
 ```
 
 `run` adds a second graph on top:
@@ -49,10 +51,11 @@ Reviews use LangGraph `interrupt()` and resume through `Command(resume=answer)`.
 # Key Boundaries
 
 - **LLM boundary:** `Agent` is the only public entry point for LLM work. `DeepAgentHelper` is the only file that imports `create_deep_agent`.
+- **Browser boundary:** `BrowserService` filters Playwright MCP tools and only the coding phase receives them.
 - **Filesystem boundary:** `FilesystemBackend(virtual_mode=True)` confines edits to the workspace root. This is a path boundary, not process isolation.
 - **Delivery boundary:** commands parse argv and print results; they contain no phase logic.
 - **Persistence boundary:** `WorkspaceRepository` is the port; `FileWorkspaceRepository` is the JSON implementation.
-- **Optional infrastructure:** Postgres run history and Redis checkpointing degrade to no-ops with a warning. They never fail a phase.
+- **Optional infrastructure:** Postgres run history, Redis checkpointing, and Playwright MCP degrade with a warning. They never fail a phase.
 
 # Repository Map
 
@@ -65,6 +68,7 @@ openeng/
     errors.py               Domain errors mapped to exit codes
     modules/
       agent/                Agent, DeepAgentHelper, AgentFactory, AgentDefinition
+      browser/              Playwright MCP tools for coding verification
       enrichment/           Scan-derived brief and artifact
       planning/             Plan artifact
       coding/               Code edits and CodeResult
@@ -83,6 +87,7 @@ openeng/
 - To change a phase: read its `features/<phase>/` concept and `architecture/agent-runtime.md`.
 - To change wiring: read `architecture/dependency-injection.md`.
 - To change the review loop: read `architecture/pipeline-graph.md`.
+- To change browser verification: read `features/browser/feature.md` and `architecture/deployment.md`.
 - To change artifacts or DB behavior: read `architecture/persistence.md`.
 - To add a tool or subagent: read `architecture/agent-runtime.md` and `shared/references/deep-agent-helper.md`.
 

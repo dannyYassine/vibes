@@ -5,6 +5,7 @@ DeveloperService, and resumes with `Command(resume=answer)`. It loops until the 
 a review that asks for changes re-runs the phase and pauses again.
 """
 
+import asyncio
 from typing import Any
 from uuid import uuid4
 
@@ -24,7 +25,7 @@ class PipelineService:
         self._graph = graph
         self._developer_service = developer_service
 
-    def run(
+    async def run(
         self,
         workspace: str,
         task: str,
@@ -36,22 +37,23 @@ class PipelineService:
         config: RunnableConfig = {
             "configurable": {"thread_id": f"pipeline:{uuid4().hex}"}
         }
-        result = graph.invoke(
+        result = await graph.ainvoke(
             {"workspace": workspace, "task": task, "auto": auto}, config
         )
 
         for _ in range(MAX_REVIEW_ROUNDS):
-            snapshot = graph.get_state(config)
+            snapshot = await graph.aget_state(config)
             if not snapshot.interrupts:
                 return dict(result)
             payload = snapshot.interrupts[0].value
-            answer = "" if auto else self._ask(workspace, payload)
-            result = graph.invoke(Command(resume=answer), config)
+            answer = "" if auto else await self._ask(workspace, payload)
+            result = await graph.ainvoke(Command(resume=answer), config)
 
         raise RuntimeError("too many developer review rounds")
 
-    def _ask(self, workspace: str, payload: dict[str, Any]) -> str:
-        return self._developer_service.ask(
+    async def _ask(self, workspace: str, payload: dict[str, Any]) -> str:
+        return await asyncio.to_thread(
+            self._developer_service.ask,
             workspace=workspace,
             phase=str(payload.get("phase", "review")),
             question=str(payload.get("question", "Approve?")),

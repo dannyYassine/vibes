@@ -1,11 +1,11 @@
 ---
 type: Architecture
 title: Error handling
-description: OpenEngError subclasses model expected failures; delivery prints them to stderr and exits 1, while run history and checkpoint failures degrade with warnings.
-tags: [architecture, errors, exit-codes, resilience]
+description: OpenEngError subclasses model expected failures; delivery prints them to stderr and exits 1, while run history, checkpoint, and browser failures degrade with warnings.
+tags: [architecture, errors, exit-codes, resilience, async, browser]
 status: stable
-generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
-modules: [agent, workspace, coding, planning, developer, runs, checkpoint, providers]
+generated: { by: okf-sync/v3, at: "2026-11-29T18:30:07Z" }
+modules: [agent, browser, workspace, coding, planning, developer, runs, checkpoint, providers]
 ---
 
 # Error Classes
@@ -25,7 +25,7 @@ modules: [agent, workspace, coding, planning, developer, runs, checkpoint, provi
 - `WorkspaceFilesService.ensure_workspace` raises `WorkspaceNotFoundError`.
 - `PlanningPhaseService.run` raises `ArtifactMissingError("enrichment.json", "enrich <workspace>")`.
 - `CodingPhaseService.run` raises `ArtifactMissingError` for enrichment or plan.
-- `Agent.invoke` raises `AgentRunError` for missing key, SDK exceptions, and empty text.
+- `Agent.ainvoke` raises `AgentRunError` for missing key, SDK exceptions, and empty text.
 - `DeveloperService.ask` raises `DeveloperUnavailableError` after recording the pending question.
 
 # Delivery Mapping
@@ -40,6 +40,7 @@ These failures are logged to stderr and do **not** fail the phase:
 |---|---|
 | Postgres unavailable or insert fails | `openeng: run history unavailable: ...` |
 | Redis unavailable or saver setup fails | `openeng: checkpointing disabled: ...`; checkpointer is `None` |
+| Playwright MCP disabled or unreachable | `openeng: browser tools disabled: ...`; browser tools are `[]` |
 | Pipeline has no checkpointer | `InMemorySaver()` fallback |
 | Developer review exceeds 10 rounds | `RuntimeError("too many developer review rounds")`; not an `OpenEngError`, so traceback |
 

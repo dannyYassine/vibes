@@ -1,7 +1,7 @@
 ---
 type: Use Case
 title: Run pipeline
-description: RunPipelinePipelineUseCase executes the review graph with a Redis or in-memory checkpointer and returns the final PipelineState.
+description: RunPipelinePipelineUseCase executes the async review graph with a Redis or in-memory checkpointer and returns the final PipelineState.
 tags: [usecase, pipeline, langgraph]
 status: stable
 generated: { by: okf-sync/v3, at: "2026-11-27T23:27:09Z" }
@@ -22,7 +22,7 @@ modules: [pipeline]
 
 1. Open `CheckpointService.checkpointer()` as a context manager.
 2. Pass the saver, or `InMemorySaver()` when the saver is `None`, to `PipelineService.run`.
-3. `PipelineService` builds `PipelineGraph`, invokes it with `{workspace, task, auto}`, and loops over interrupts.
+3. `PipelineService` builds `PipelineGraph`, awaits `graph.ainvoke` with `{workspace, task, auto}`, and loops over interrupts with `await graph.aget_state`.
 4. Each interrupt becomes a `DeveloperService.ask` call unless `auto` is true.
 5. Return `PipelineState(**state)`.
 
