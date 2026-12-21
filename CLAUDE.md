@@ -36,3 +36,8 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 2. Use `detect_changes` for code review.
 3. Use `get_affected_flows` to understand impact.
 4. Use `query_graph` pattern="tests_for" to check coverage.
+
+## Architecture Skills
+
+- **Backend code** (APIs, CLI commands, jobs, webhooks, queries, business logic, integrations, DI wiring, backend tests): ALWAYS load and follow `backend-architecture` before writing, editing, refactoring, or reviewing.
+- **Frontend / client UI code** (pages, forms, modals, stateful or presentation components, hooks/composables, stores, API calls, frontend tests): ALWAYS load and follow `frontend-architecture` before writing, editing, refactoring, or reviewing.

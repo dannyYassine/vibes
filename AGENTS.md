@@ -44,3 +44,8 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 call, or referenced in any form — ALWAYS delegate to the `image` subagent
 immediately.** Never respond that the model cannot read images — use the
 subagent instead.
+
+## Architecture Skills
+
+- **Backend code** (APIs, CLI commands, jobs, webhooks, queries, business logic, integrations, DI wiring, backend tests): ALWAYS load and follow `backend-architecture` before writing, editing, refactoring, or reviewing.
+- **Frontend / client UI code** (pages, forms, modals, stateful or presentation components, hooks/composables, stores, API calls, frontend tests): ALWAYS load and follow `frontend-architecture` before writing, editing, refactoring, or reviewing.
