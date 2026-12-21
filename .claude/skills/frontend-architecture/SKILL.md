@@ -1,6 +1,12 @@
 ---
 name: frontend-architecture
-description: Strict Model-View-Presenter architecture for TypeScript frontends (Vue-first, React supported) with dependency injection and a two-tier testing strategy. Use this skill whenever scaffolding a new feature, adding API integration, organizing frontend code into layers, wiring Vue/React components to data, or writing tests — even when the user does not explicitly say "MVP". Trigger this skill any time work involves creating stateful or presentation components, services, API calls, gateways, presenters, entities, stores, event buses, DI wiring, or tests in a TypeScript frontend codebase.
+description: >
+  MVP architecture for ALL frontend/client UI code (Vue, React, TypeScript/JavaScript).
+  Use ALWAYS when creating, editing, refactoring, reviewing, or testing ANY frontend code —
+  pages, screens, forms, modals, stateful or presentation components, composables/hooks,
+  client state, stores, API calls, gateways, presenters, entities, event buses, DI wiring,
+  or UI/service tests — even if the user never mentions MVP, presenters, or layers.
+  No ViewModels; Components are Views (Stateful vs Presentation) with internal UI state and Entities allowed.
 ---
 
 # MVP Architecture (TypeScript, Vue-first)

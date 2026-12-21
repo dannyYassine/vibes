@@ -1,25 +1,14 @@
 ---
 name: backend-architecture
 description: >
-  Enforces clean architecture layer rules during code creation and review.
-  All non-framework code — usecases, services (core/domain/service-helper), repositories, models,
-  factories, handlers, helpers, DTOs (input and output), events, error handling, transactions, and
-  cross-module boundaries — must comply with this architecture.
-  Framework-owned files (controllers, jobs, commands, listeners, subscribers, DI bindings, service
-  providers) are delivery or wiring concerns and may use framework conventions, but must still
-  respect the dependency direction rules (delivery → usecases → services → models).
-  Use when the user says "create a usecase", "add a service", "write a repository",
-  "create a controller", "create a command", "create a job", "create a handler", "create a factory",
-  "add a model", "create a DTO", "output DTO", "register in DI", "wire up dependency injection",
-  "service provider", "follow clean architecture", "what layer does this belong to",
-  "review architecture", "clean arch", "create a listener", "create a subscriber",
-  "create an event", "dispatch an event", "service-helper", "is this violating clean architecture",
-  "where does this code go", "can a controller call a repository", "error handling",
-  "transaction boundary", "cross-module", "presenter", "view model", "component", "MVP",
-  or when discussing layering or dependency rules.
-  Also use when the user says "write a test", "how do I test", "test this usecase",
-  "integration test", "functional test", "unit test", "test a helper", "test a controller",
-  "test a listener", "what type of test", or asks about testing strategy for any layer.
+  Clean architecture rules for ALL backend/server-side code (Python, PHP, TS/Node, Go, Rust, etc.).
+  Use ALWAYS when writing, editing, refactoring, reviewing, or testing ANY backend code —
+  APIs, endpoints, routes, CLI commands, queues/jobs, webhooks, database/ORM queries,
+  business logic, third-party integrations, events, DI wiring, or tests — even if the user
+  never mentions clean architecture, usecases, DTOs, or layers.
+  Enforces delivery → DTO → usecase → services/repos/models, inline handlers,
+  helper-only service-helpers, repository-only queries, variant factories,
+  errors, transactions, cross-module boundaries, and server-side HTML MVP (Django/HTMX only).
 ---
 
 # Clean Architecture
