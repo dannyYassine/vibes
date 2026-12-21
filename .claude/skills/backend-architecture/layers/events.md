@@ -22,26 +22,25 @@ Events capture something that already happened. Only usecases and services may d
 
 ## Dispatch Syntax
 
+Inject an `EventBus` port into the usecase or service and emit the event after the transaction commits (see `layers/transactions.md`):
+
 ```typescript
-UserRegisteredEvent::dispatch(user);
-OrderPlacedEvent::dispatch(order);
-PaymentFailedEvent::dispatch(payment, reason);
+await this.eventBus.emit(new UserRegisteredEvent(user.id, user.email));
+await this.eventBus.emit(new OrderPlacedEvent(order.id, order.totalAmount));
+await this.eventBus.emit(new PaymentFailedEvent(payment.id, reason));
 ```
 
-The event class carries the data. Dispatch is a static call at the point the logic completes.
-
 ## Event Class Structure
+
+Carry immutable primitives/IDs — never mutable domain entities, services, or repositories:
 
 ```typescript
 class UserRegisteredEvent {
   constructor(
-    public readonly user: User,
+    public readonly userId: string,
+    public readonly email: string,
     public readonly occurredAt: Date = new Date(),
   ) {}
-
-  static dispatch(user: User): void {
-    eventBus.emit(new UserRegisteredEvent(user));
-  }
 }
 ```
 
@@ -68,15 +67,20 @@ Both are delivery mechanisms: they parse the event, build a DTO, and call a usec
 
 ```typescript
 class UserRegisteredSubscriber {
-  constructor(private readonly auditUserRegistrationUseCase: RecordAuditUserUseCase) {}
+  constructor(
+    private readonly eventBus: EventBus,
+    private readonly auditUserRegistrationUseCase: RecordAuditUserUseCase,
+  ) {}
 
   subscribe(): void {
-    eventBus.on(UserRegisteredEvent, async (event) => {
-      // Sync side-effect; this usecase dispatches a job for deferred work if needed
-      const dto = new RecordAuditUserDto(event.user.id);
-      await this.auditUserRegistrationUseCase.execute(dto);
-    });
+    this.eventBus.on(UserRegisteredEvent, this.onUserRegistered);
   }
+
+  private onUserRegistered = async (event: UserRegisteredEvent): Promise<void> => {
+    // Sync side-effect; this usecase dispatches a job for deferred work if needed
+    const dto = new RecordAuditUserDto(event.userId);
+    await this.auditUserRegistrationUseCase.execute(dto);
+  };
 }
 ```
 

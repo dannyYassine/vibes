@@ -8,38 +8,43 @@ Subscribers are fire-and-observe. They return void.
 
 ## Naming
 
-`ModuleEventsSubscriber` or `ModuleVerbPastTenseSubscriber`:
+`ModuleEventsSubscriber` (handles multiple events in one module):
 
 - Ends with `Subscriber`
-- Describes the events or the module it subscribes to
+- Describes the module whose events it subscribes to
 
 | Good | Bad |
 |---|---|
 | `OrderEventsSubscriber` | `OrderSubscriber` (too vague) |
-| `UserRegisteredSubscriber` | `UserSubscriber` (does not identify the event) |
 | `PaymentEventsSubscriber` | `PaymentListener` (misleading — subscriber != listener) |
+| `BillingEventsSubscriber` | `UserRegisteredSubscriber` (single event — use a Listener instead) |
 
 ## Class Structure
 
-A subscriber may handle one or more events, all synchronously via usecases:
+A subscriber may handle multiple events, all synchronously via named handler methods calling usecases:
 
 ```typescript
 class OrderEventsSubscriber {
   constructor(
+    private readonly eventBus: EventBus,
+    private readonly processPaymentUseCase: ProcessPaymentOrderUseCase,
     private readonly cancelOrderUseCase: CancelOrderOrderUseCase,
   ) {}
 
   subscribe(): void {
-    eventBus.on(OrderPlacedEvent, async (event) => {
-      const dto = new ProcessPaymentOrderDto(event.orderId, event.amount);
-      await this.processPaymentUseCase.execute(dto);
-    });
-
-    eventBus.on(OrderCancelledEvent, async (event) => {
-      const dto = new CancelOrderOrderDto(event.orderId, event.reason);
-      await this.cancelOrderUseCase.execute(dto);
-    });
+    this.eventBus.on(OrderPlacedEvent, this.handleOrderPlaced);
+    this.eventBus.on(OrderCancelledEvent, this.handleOrderCancelled);
   }
+
+  private handleOrderPlaced = async (event: OrderPlacedEvent): Promise<void> => {
+    const dto = new ProcessPaymentOrderDto(event.orderId, event.amount);
+    await this.processPaymentUseCase.execute(dto);
+  };
+
+  private handleOrderCancelled = async (event: OrderCancelledEvent): Promise<void> => {
+    const dto = new CancelOrderOrderDto(event.orderId, event.reason);
+    await this.cancelOrderUseCase.execute(dto);
+  };
 }
 ```
 
@@ -48,20 +53,20 @@ If async work is needed, the usecase called by the subscriber handles it — the
 Laravel equivalent — subscriber registered in `EventServiceProvider`:
 
 ```php
-class OrderEventSubscriber
+class OrderEventsSubscriber
 {
     public function __construct(
         private ProcessPaymentOrderUseCase $processPaymentUseCase,
         private CancelOrderOrderUseCase $cancelOrderUseCase,
     ) {}
 
-    public function handleOrderPlaced(OrderPlaced $event): void
+    public function handleOrderPlaced(OrderPlacedEvent $event): void
     {
         $dto = new ProcessPaymentOrderDto($event->orderId, $event->amount);
         $this->processPaymentUseCase->execute($dto);
     }
 
-    public function handleOrderCancelled(OrderCancelled $event): void
+    public function handleOrderCancelled(OrderCancelledEvent $event): void
     {
         $dto = new CancelOrderOrderDto($event->orderId, $event->reason);
         $this->cancelOrderUseCase->execute($dto);
@@ -81,7 +86,7 @@ Registration in `EventServiceProvider`:
 
 ```php
 protected $subscribe = [
-    OrderEventSubscriber::class,
+    OrderEventsSubscriber::class,
 ];
 ```
 
@@ -104,7 +109,7 @@ protected $subscribe = [
 
 - Return a value to the event bus
 - Call repositories directly
-- Call services directly (except within a usecase)
+- Call services directly (only usecases may be called)
 - Call helpers
 - Contain business logic or conditional domain rules
 - Dispatch jobs directly — the usecase handles that

@@ -1,107 +1,77 @@
-# Component Taxonomy (View Layer Files)
+# Component Taxonomy (Stateful vs Presentation)
 
-**Scope:** everything nested below the top-level View (`06-view.md`). One screen = one Smart Container + zero or more Pass-Through Layouts + zero or more Leaf Inputs.
+Components **are** Views. Every component belongs to exactly one of **two buckets**:
 
-## Three component categories
+| Bucket | Uses Presenter? | Receives | May hold internal UI state? |
+|---|---|---|---|
+| **Stateful** | Yes — `usePresenter(Token)` | Route/context props (IDs, Entities) | Yes (modal open, active tab, draft input, etc.) |
+| **Presentation** | No | Props (primitives and/or domain **Entities**) + emits callbacks | Yes (hover, focus, expand/collapse, draft input, etc.) |
 
-### Smart Container
+## 1. Stateful component
 
-**What it is:** the top-level component per screen or major UI region (`UserFormView.vue`). The **only** component that calls `usePresenter(...)`.
+Owns a Presenter via `usePresenter(Token)`. Bridges async state, Entities, Stores, and Bus subscriptions to the component tree.
 
-**Rules:**
-- Binds actions to Presenter methods, passes the VM (or sub-VM props) down, orchestrates child components.
-- Subscribes to the feature's bus events happen in the Presenter (`onCreated`), not here — the Container just renders.
-
-**Allowed imports:** Presenter token, ViewModel, framework adapter.
+**Allowed imports:** Presenter token, Entity types, child Presentation components, framework adapter.
 
 ```vue
-<!-- src/features/user/presentation/UserFormView.vue -->
+<!-- src/features/user/presentation/UserDetailView.vue -->
 <script setup lang="ts">
 import { usePresenter } from "@/infra/presenter/vue/usePresenter";
-import { UserFormPresenter } from "./UserFormPresenter";
-import FormSectionWrapper from "./FormSectionWrapper.vue";
-import ChildAddressInput from "./ChildAddressInput.vue";
+import { UserDetailPresenter } from "./UserDetailPresenter";
+import type { User } from "../domain/User";
+import UserCard from "./UserCard.vue";
 
-const presenter = usePresenter(UserFormPresenter);
+const props = defineProps<{ userId: string; currentUser: User }>();
+
+const presenter = usePresenter(UserDetailPresenter, {
+  configure: (p) => p.configure(props.userId, props.currentUser),
+});
 </script>
 
 <template>
-  <form @submit.prevent="presenter.handleSave()">
-    <FormSectionWrapper title="Profile">
-      <input v-model="presenter.vm.fullName" />
-      <input v-model="presenter.vm.birthYear" />
-    </FormSectionWrapper>
-    <ChildAddressInput
-      v-for="addr in presenter.vm.addresses"
-      :key="addr.id"
-      :vm="addr"
-    />
-  </form>
+  <UserCard
+    v-if="presenter.state.user"
+    :user="presenter.state.user"
+    :saving="presenter.state.isSaving"
+    @select-role="(role) => presenter.changeRole(role)"
+  />
 </template>
 ```
 
-### Pass-Through Layout
+## 2. Presentation component
 
-**What it is:** a structural component (`FormSectionWrapper.vue`) — grids, cards, sections. Receives the VM (or VM props) and forwards them via props/slots.
+No Presenter. Receives primitives and/or domain **Entities** as props, emits callbacks/events upward, and may hold local ephemeral UI state.
 
-**Rules:**
-- NEVER inspects, mutates, or derives from VM content.
-- Never imports Presenter, Service, or anything domain.
-- If it starts caring about field names, it's becoming a Leaf Input or a Smart Container — refactor it into one.
-
-**Allowed imports:** nothing structural-external; only child presentational components and the ViewModel *type* if needed for prop typing.
+**Allowed imports:** Entity types, child Presentation components, feature EventBus (only when deeply nested), framework primitives.
 
 ```vue
-<!-- src/features/user/presentation/FormSectionWrapper.vue -->
+<!-- src/features/user/presentation/UserCard.vue -->
 <script setup lang="ts">
-defineProps<{ title: string }>();
+import { ref } from "vue";
+import type { User, UserRole } from "../domain/User";
+
+defineProps<{ user: User; saving?: boolean }>();
+const emit = defineEmits<{ selectRole: [role: UserRole] }>();
+
+// Internal UI state is fine here
+const menuOpen = ref(false);
 </script>
 
 <template>
-  <section class="card">
-    <h3>{{ title }}</h3>
-    <slot />
-  </section>
+  <article class="card">
+    <h3>{{ user.fullName }}</h3>
+    <p>{{ user.email }}</p>
+    <button type="button" @click="menuOpen = !menuOpen">Role</button>
+    <div v-if="menuOpen">
+      <button :disabled="saving" @click="emit('selectRole', 'admin')">Make admin</button>
+    </div>
+  </article>
 </template>
 ```
 
-### Leaf Input
+## EventBus (deeply nested Presentation → Stateful Presenter)
 
-**What it is:** an isolated control for one field or a small group (`ChildAddressInput.vue`).
-
-**Rules:**
-- Binds **directly to VM primitives** (`v-model="vm.city"`) when the VM is in scope via props.
-- When it **can't reach the VM** (deeply nested, list item without drilling), emits a **targeted event carrying the item's unique ID** to the feature's EventBus.
-- Never calls Services, never imports domain layers.
-
-**Allowed imports:** ViewModel type (for prop typing), the feature's bus module, framework primitives.
-
-```vue
-<!-- src/features/user/presentation/ChildAddressInput.vue -->
-<script setup lang="ts">
-import type { AddressDraftViewModel } from "./AddressDraftViewModel";
-import { userFormBus } from "./userFormBus";
-
-defineProps<{ vm: AddressDraftViewModel }>();
-</script>
-
-<template>
-  <div class="address-row">
-    <input v-model="vm.city" />
-    <button type="button" @click="userFormBus.emit('addressRemoved', { itemId: vm.id })">
-      Remove
-    </button>
-  </div>
-</template>
-```
-
-## EventBus
-
-Typed pub-sub for deeply nested leaf components to reach the root Presenter without prop-drilling.
-
-**Infrastructure:** `src/infra/events/EventBus.ts` — a small typed emitter (`on` / `off` / `emit`), generic over an event map.
-
-**Per feature:** declare a typed channel:
+Use a feature-scoped typed `EventBus` when emitting through 3+ intermediate Presentation components gets noisy:
 
 ```typescript
 // src/features/user/presentation/userFormBus.ts
@@ -114,78 +84,28 @@ export type UserFormBusEvents = {
 export const userFormBus = new EventBus<UserFormBusEvents>();
 ```
 
-**Leaf emits:**
-
-```typescript
-userFormBus.emit("addressRemoved", { itemId });
-```
-
-**Root Presenter subscribes in `onCreated`, unsubscribes in `onDestroyed`:**
-
-```typescript
-override onCreated(): void {
-  this.unsubRemoval = userFormBus.on("addressRemoved", ({ itemId }) => {
-    this.removeAddress(itemId);
-  });
-}
-
-override onDestroyed(): void {
-  this.unsubRemoval?.();
-}
-```
-
-**Bus rules:**
-- Bus events carry **IDs, not whole objects**. The Presenter owns the data; the leaf only points at it.
-- Buses are **feature-scoped module singletons** — one bus per feature, not a global event soup.
-- The Presenter **always unsubscribes** in `onDestroyed`. Presenters are transient; a leaked subscription fires into a dead screen.
-- Don't use the bus for **parent→child data** — that's props / `v-model`. The bus is child→root *intent* only.
+- Events carry **IDs**, not full objects.
+- Feature-scoped singleton (not global event soup).
+- Stateful component's Presenter subscribes in `onCreated` and unsubscribes in `onDestroyed`.
 
 ## Global Store
 
-**Path:** `src/features/<feature>/state/<Feature>Store.ts` — **optional**.
+**Path:** `src/features/<feature>/state/<Feature>Store.ts` — optional singleton holding Entities shared across unrelated views (e.g., session user). Updated by Services or Presenters after success.
 
-Holds Entities shared across views (e.g. the session user). Registered **singleton** in the container. Written by Services or Presenters after successful operations; read by Presenters/Views. **NOT a VM replacement** — VMs remain per-screen drafts; the Store is cross-view shared state.
-
-Vue note: wrap in `reactive()` at construction so store reads are reactive in components.
-
-```typescript
-// src/features/user/state/UserStore.ts
-import { reactive } from "vue";
-import type { User } from "../domain/User";
-
-export class UserStore {
-  readonly current: User | null = null;
-
-  static create(): UserStore {
-    const store = reactive(new UserStore()) as UserStore;
-    return store;
-  }
-
-  setCurrent(user: User): void {
-    (this as { current: User | null }).current = user;
-  }
-
-  clear(): void {
-    (this as { current: User | null }).current = null;
-  }
-}
-```
-
-## Decision table — which binding path to use
+## Decision table
 
 | Situation | Mechanism |
 |---|---|
-| Leaf owns a form field, VM in scope via props | `v-model` on VM primitive |
-| Leaf is deeply nested; VM prop-drilling would cross 3+ levels | Bus event with item ID → root Presenter |
-| Multiple leaves mutate one list item | Bus events per action (remove/primary/...) carrying itemId |
-| Data needed by many unrelated views | Global Store |
-| One-off display formatting | VM getter |
-| Action with side effects (save/delete/fetch) | Presenter method (never bus, never store) |
+| Component needs async work, Services, Store, or screen lifecycle | **Stateful** component (`usePresenter`) |
+| Reusable display/form UI, no Service needed | **Presentation** component (props + emits) |
+| Modal open, active tab, hover, local draft input | Internal UI state inside the component |
+| Child-to-parent action 1–2 levels deep | Props callback / emit |
+| Action from 3+ levels deep | Feature `EventBus` event with `{ itemId }` → Presenter |
+| Entity shared across unrelated screens | Global Store |
 
 ## Anti-patterns
 
-- **Logic creeping into Pass-Through Layouts.** A wrapper that checks `vm.isValid` to style itself is no longer pass-through — promote it or move the flag to a getter.
-- **Leaves calling Services.** A leaf that fetches is a Smart Container in disguise — promote it and give it a Presenter.
-- **Bus events without IDs.** Emitting whole objects duplicates state ownership; emit `{ itemId }` and let the Presenter resolve.
-- **Storing VMs in the global Store.** Stores hold Entities; VMs are per-screen drafts and die with the screen.
-- **Prop-drilling a VM through 4 levels** instead of using the bus. Past ~3 levels, emit an event with an ID.
+- **Presentation component importing a Service/Gateway/Presenter.** Promote it to Stateful instead.
+- **Putting domain/server state in local component state.** Keep server truth in Presenter/Store; only ephemeral UI state is local.
+- **Bus events carrying whole objects instead of IDs.**
+- **Prop-drilling callbacks through 4+ levels** when a feature EventBus fits better.

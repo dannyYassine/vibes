@@ -2,7 +2,7 @@
 
 ## Rule
 
-One usecase = one user intent. Receives a DTO, orchestrates services and repositories, returns a result.
+One usecase = one user intent. **Always** receives a DTO (use an empty DTO for zero-input intents), owns multi-write transaction boundaries, orchestrates services and repositories, dispatches events/jobs **after commit**, and returns a result (or Output DTO).
 
 ## What a Usecase Does
 

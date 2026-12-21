@@ -86,16 +86,14 @@ Cross-module dispatch is also valid:
 
 ```typescript
 // Subscribe to User events inside the Analytics module
-class UserRegisteredSubscriber {
+class UserRegisteredListener {
   constructor(private readonly generateUserReportUseCase: GenerateReportAnalyticsUseCase) {}
 
-  subscribe(): void {
-    eventBus.on(UserRegisteredEvent, async (event) => {
-      // Cross-module — the subscriber calls an Analytics usecase,
-      // and that usecase dispatches the Analytics job
-      const dto = new GenerateReportAnalyticsDto(event.user.id);
-      await this.generateUserReportUseCase.execute(dto);
-    });
+  async handle(event: UserRegisteredEvent): Promise<void> {
+    // Cross-module — the listener calls an Analytics usecase,
+    // and that usecase dispatches the Analytics job after commit
+    const dto = new GenerateReportAnalyticsDto(event.userId);
+    await this.generateUserReportUseCase.execute(dto);
   }
 }
 ```

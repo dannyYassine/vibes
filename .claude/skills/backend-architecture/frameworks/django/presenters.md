@@ -43,6 +43,7 @@ class CartPresenter:
                 vm=CartErrorViewModel(message=output.error)
             )
 
+        item_count = sum(i.quantity for i in output.items)
         return CartSummaryComponent(
             vm=CartSummaryViewModel(
                 items=[
@@ -58,7 +59,7 @@ class CartPresenter:
                 subtotal=f"${output.subtotal:.2f}",
                 tax=f"${output.tax:.2f}",
                 total=f"${output.total:.2f}",
-                item_count=sum(i.quantity for i in output.items),
+                item_count=item_count,
                 item_label=_pluralise(item_count, "item"),
                 show_checkout=not output.is_locked,
                 show_free_shipping_nudge=output.shipping_delta > 0,

@@ -80,4 +80,4 @@ The alternative, used in frontend SPAs:
 | Template computing/formatting values | Format in presenter, template reads string |
 | View (Component) calling back to Presenter | Not needed — single pass, no binding |
 | Controller making presenter decisions | Presenter owns all "what should appear" logic |
-| Framwork View treated as MVP View | It's the coordinator; Component is the View |
+| Framework View treated as MVP View | It's the coordinator; Component is the View |

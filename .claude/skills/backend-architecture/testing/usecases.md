@@ -49,6 +49,7 @@ describe('CreateUserUserUseCase', () => {
 ## Setup
 
 - Use real repositories with a test DB or in-memory equivalent
-- Use real services — do not mock them
+- Use real services (including real service-helpers) — do not mock them
+- Fake external SDK **helpers** at the container boundary when a service-helper calls a third-party network/SDK; the service-helper's own policy still runs real
 - Fake (or spy on) events and jobs only when the test asserts they were dispatched, and assert the arguments they received
 - Reset DB state between tests (transaction rollback or truncation)

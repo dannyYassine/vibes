@@ -12,7 +12,7 @@ Testing a service directly means duplicating coverage that already exists in the
 
 ## Exception: Service-Helpers Are Unit Tested
 
-A [service-helper](../layers/service-helpers.md) is the one service sub-type tested directly — its logic sits around a mocked helper and cannot be reached without the third-party SDK otherwise:
+A [service-helper](../layers/service-helpers.md) is the one service sub-type tested directly — it wraps only its paired helper, so mocking that single helper tests all of its policy logic without touching the third-party SDK:
 
 ```typescript
 describe('GithubReadService', () => {

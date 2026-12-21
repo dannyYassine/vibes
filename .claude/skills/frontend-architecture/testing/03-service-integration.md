@@ -16,10 +16,9 @@ If you can write a service integration test for a behavior, write it there first
 | API model | Real type |
 | Entity | **Real** |
 | Service | **Real** (owns the API-model→Entity mapping) |
-| ViewModel | **Real** (when test asserts on UI-ready output) |
 | Presenter | Not exercised — tested via component tests |
 
-This means a single test catches mapping bugs (in the Service's private `toUser`/`toUpdatePayload` methods), business logic bugs, entity invariant bugs, and ViewModel formatting bugs in one shot.
+This means a single test catches mapping bugs (in the Service's private `toUser`/`toUpdatePayload` methods), business logic bugs, and entity invariant bugs in one shot.
 
 ## Strict rules
 

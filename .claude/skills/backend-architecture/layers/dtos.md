@@ -2,7 +2,9 @@
 
 ## Rule
 
-DTOs are plain data containers built by delivery mechanisms and passed as the sole argument to `usecase.execute(dto)`.
+Input DTOs are plain data containers built by delivery mechanisms and passed as the sole argument to `usecase.execute(dto)`. Usecases **always** accept a DTO (use an empty DTO for zero-input intents).
+
+Output DTOs are plain data containers returned from usecases (or read services) so delivery mechanisms and presenters do not couple to persistence internals.
 
 ## What a DTO Is
 
@@ -53,6 +55,26 @@ class CreateUserUserDto {
 ```
 
 Never include: model instances, service references, repository references, or request objects.
+
+## Zero-Input Intents
+
+Still define a paired empty DTO (`ListUsersUserDto {}`) so the `execute(dto)` signature stays uniform and future filters do not break callers.
+
+## Output DTOs
+
+Plain data shape returned by a usecase when returning raw domain entities would leak internal state or require callers to compute display projections:
+
+```typescript
+class GetUserUserOutput {
+  constructor(
+    public readonly id: string,
+    public readonly email: string,
+    public readonly name: string,
+  ) {}
+}
+```
+
+Named `{Action/Noun}{Module}Output`. Not DI-registered; contains primitives and nested output DTOs only.
 
 ## Anti-patterns
 

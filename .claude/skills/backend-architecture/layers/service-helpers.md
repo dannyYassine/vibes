@@ -109,20 +109,23 @@ class SlackPostService {
 ## Allowed Calls
 
 - Its paired helper (exclusive — no other class may call this helper)
-- Other services
-- Repositories
-- Factories
-- Handlers (via `new Handler(plainVars)`)
+- Pure data/model construction (no other collaborators)
 
 ## Forbidden Calls
 
+- Other services (core, domain, or another service-helper)
+- Repositories
+- Factories
+- Handlers
 - Usecases
 - Delivery-layer concerns (controllers, commands, jobs, listeners, subscribers)
 - Any helper other than its paired helper
 
+If logic needs both a helper and a repository, factory, handler, or another service, compose them inside a **core service** or **usecase** — not inside the service-helper.
+
 ## DI Registration
 
-Both classes are registered as singletons. The service-helper receives its paired helper through constructor injection:
+Both classes are registered as singletons. The service-helper receives its paired helper (and read-only config if needed) through constructor injection:
 
 ```typescript
 container.bind(GithubReadHelper).toSelf().inSingletonScope();
@@ -132,9 +135,8 @@ container.bind(GithubReadService).toSelf().inSingletonScope();
 ## Key Constraints
 
 - **1:1 with a helper** — never one service-helper for multiple helpers, never one helper shared by multiple service-helpers
+- **Paired helper only** — never inject other services, repositories, factories, or handlers
 - **Helper is always mocked in tests** — the service-helper contains the logic that gets tested
-- **Service-helper may call other services** — if the third-party logic needs additional domain data, inject other services
-- **Service-helper may call repositories** — if the third-party result needs enrichment from local data
 
 ## Anti-patterns
 
@@ -142,7 +144,9 @@ container.bind(GithubReadService).toSelf().inSingletonScope();
 |---|---|
 | Logic in the helper (untestable) | Move to the service-helper |
 | Usecase calling the helper directly | Call the service-helper instead |
-| Service-helper calling another helper | Route through that helper's paired service-helper |
-| Service-helper that just delegates (no logic) | Re-evaluate if a helper is needed, or merge into an existing service |
-| Two service-helpers sharing one helper | Split the helper or create a domain service |
-| Helper injected with a repository, service, or usecase | Helpers take SDK clients/config only — move the logic up to the service-helper |
+| Service-helper calling another service or service-helper | Compose both in a core service or usecase |
+| Service-helper calling a repository, factory, or handler | Move orchestration up to a core service or usecase |
+| Service-helper calling another helper | Call only its own paired helper |
+| Service-helper that just delegates (no logic) | Re-evaluate if a helper is needed |
+| Two service-helpers sharing one helper | Split the helper or compose via a core service |
+| Helper injected with a repository, service, or usecase | Helpers take SDK clients/config only — move logic up |

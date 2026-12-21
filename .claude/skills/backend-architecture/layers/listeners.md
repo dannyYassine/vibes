@@ -28,7 +28,7 @@ class UserRegisteredListener {
   ) {}
 
   async handle(event: UserRegisteredEvent): Promise<void> {
-    const dto = new OnboardUserUserDto(event.user.id, event.user.email);
+    const dto = new OnboardUserUserDto(event.userId, event.email);
     await this.onboardUserUseCase.execute(dto);
   }
 }
@@ -43,11 +43,11 @@ class UserRegisteredListener
         private OnboardUserUserUseCase $onboardUserUseCase,
     ) {}
 
-    public function handle(UserRegistered $event): void
+    public function handle(UserRegisteredEvent $event): void
     {
         $dto = new OnboardUserUserDto(
-            $event->user->id,
-            $event->user->email
+            $event->userId,
+            $event->email
         );
         $this->onboardUserUseCase->execute($dto);
     }

@@ -89,7 +89,7 @@ export class UserService {
 - Inbound: every Gateway result passes through a private `toX(api)` mapper before escaping the method. Callers never see `usr_id` or `created_at: string`.
 - Outbound: every Gateway argument is built by a private `toUpdatePayload(user, patch)` mapper. The Entity's `fullName` becomes `first_name` + `last_name` here, and nowhere else.
 
-Why it matters: when the backend renames `usr_id` to `user_id` or splits `fullName` into three fields, exactly one private method changes — the mapping method. No Presenter, no ViewModel, no test fixture ever hears about it. **This is the ONLY place the wire shape appears above the Gateway.**
+Why it matters: when the backend renames `usr_id` to `user_id` or splits `fullName` into three fields, exactly one private method changes — the mapping method. No Presenter, no Component, no test fixture ever hears about it. **This is the ONLY place the wire shape appears above the Gateway.**
 
 ## What goes in the Service vs. the Entity
 

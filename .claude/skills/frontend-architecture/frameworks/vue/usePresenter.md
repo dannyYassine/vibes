@@ -6,7 +6,7 @@ This reference describes how Vue 3 Views bind to Presenters. It covers:
 
 1. The `usePresenter` composable — resolves a Presenter from the DI container, wraps it in Vue's `reactive()`, and manages its lifecycle
 2. The container injection key and `provideContainer` helper
-3. Why the Vue reactivity model makes the Presenter's `vm` directly bindable
+3. Why Vue's `reactive()` makes `presenter.state` directly bindable
 
 ## Why Vue's composables are a natural fit
 
@@ -20,7 +20,8 @@ Vue also doesn't have React's Strict Mode double-mount, so lifecycle hooks fire 
 - **The composable accepts a Presenter token (the class), not an instance.** Passing the class lets the composable resolve a fresh instance from the container per mount.
 - **The Presenter is built exactly once per component mount.** It survives re-renders.
 - **Lifecycle hooks fire in this order:** `onCreated` (synchronously after construction, inside the composable call) → `onMounted` (Vue's `onMounted` hook) → `onDestroyed` (Vue's `onUnmounted` hook).
-- **Views read and bind everything through `presenter.vm.*`.** Never call `presenter.getState()` in templates and never wrap the returned presenter in `ref`/`shallowRef` yourself.
+- **Stateful components read state through `presenter.state.*`.** Never call `presenter.getState()` in templates and never wrap the returned presenter in `ref`/`shallowRef` yourself.
+- **Internal UI state** (hover, modal open, active tab, local draft inputs) may live in `ref(...)` inside the component.
 
 ## The `usePresenter` composable
 
@@ -43,7 +44,7 @@ export type UsePresenterOptions<TPresenter> = {
 /**
  * Resolves a Presenter from the DI container, wraps it in `reactive()`,
  * manages lifecycle. Returns the SAME presenter instance — reactive proxy.
- * View binds: v-model="presenter.vm.fullName", @click="presenter.handleSave()".
+ * View binds: v-model="localDraft", @click="presenter.handleSave(localDraft)", reads presenter.state.*.
  */
 export function usePresenter<TPresenter extends Presenter<unknown>>(
   Token: Token<TPresenter>,
@@ -78,25 +79,11 @@ export function usePresenter<TPresenter extends Presenter<unknown>>(
 
 ## Why `reactive(presenter)`
 
-The Presenter owns `vm` — a plain ViewModel class holding flat mutable primitives plus pure getters. Wrapping the **Presenter** (not the VM) means every access to `presenter.vm` goes through the reactive proxy, so reading `presenter.vm.fullName` returns a reactive view of the VM.
+The Presenter owns `state` — a plain typed object holding domain Entities, primitives, and screen flags (`status`, `isSaving`, `errorMessage`). Wrapping the **Presenter** in Vue's `reactive()` means reads of `presenter.state.*` stay reactive automatically. Call `setState(patch)` (or mutate `this.state` + `notify()`) in Presenter methods.
 
-This gives you reactivity in **both directions**:
+You never need to wrap `state` separately. Vue's `reactive()` proxies deeply, so `presenter.state.user` is reactive on access.
 
-- **v-model writes from the template** — `v-model="presenter.vm.fullName"` writes through the proxy and triggers updates everywhere else the field is read (e.g., a `submitLabel` getter that depends on `fullName`).
-- **Field mutations inside Presenter methods** — `this.vm.isSaving = true` followed by `notify()` updates the same proxied object, and the template re-renders.
-
-One proxy at the top is enough. Vue's `reactive()` is a deep proxy: accessing `presenter.vm` through the presenter proxy cascades a reactive view of the VM automatically. You never need to wrap the VM separately.
-
-## The getter caveat
-
-The ViewModel exposes derived display values as **pure getters** (`isSubmitDisabled`, `submitLabel`, `errorMessage`). Getters live on the class **prototype**, and `reactive()` handles prototype getters correctly — `presenter.vm.submitLabel` through the proxy invokes the getter and tracks its dependencies.
-
-But two operations destroy getters:
-
-- **Spreading the VM** — `{ ...vm }` copies own enumerable properties only. Prototype getters are lost; you get `undefined` (or stale snapshot values) instead of live computed properties. Never do this.
-- **`toRefs(vm)`** — designed for plain objects, it also drops prototype getters and produces refs for the wrong surface.
-
-Bind through `presenter.vm.*` directly. That's the whole point of the proxy.
+**Dates caveat:** Vue's `reactive()` proxy can break `Date` method calls in rare cases — prefer immutable replacement or `toRaw()` if a component calls methods on a proxied `Date`.
 
 ## Lifecycle wiring
 
@@ -193,6 +180,7 @@ provideContainer(container);
 ```vue
 <!-- src/features/user/presentation/UserFormView.vue -->
 <script setup lang="ts">
+import { ref } from "vue";
 import { usePresenter } from "@/infra/presenter/vue/usePresenter";
 import { UserFormPresenter } from "./UserFormPresenter";
 
@@ -201,46 +189,48 @@ const props = defineProps<{ userId: string }>();
 const presenter = usePresenter(UserFormPresenter, {
   configure: (p) => p.configure(props.userId),
 });
+
+// Local draft input state is allowed inside the component
+const fullName = ref("");
+const birthYear = ref("");
 </script>
 
 <template>
-  <form @submit.prevent="presenter.handleSave()">
+  <form @submit.prevent="presenter.handleSave(fullName, birthYear)">
     <label>
       Full Name:
-      <!-- Direct v-model binding to ViewModel primitives -->
-      <input v-model="presenter.vm.fullName" type="text" />
+      <input v-model="fullName" type="text" />
     </label>
 
     <label>
       Birth Year:
-      <input v-model="presenter.vm.birthYear" type="number" />
+      <input v-model="birthYear" type="number" />
     </label>
 
-    <p v-if="presenter.vm.errorMessage" class="error">
-      {{ presenter.vm.errorMessage }}
+    <p v-if="presenter.state.errorMessage" class="error">
+      {{ presenter.state.errorMessage }}
     </p>
 
-    <button type="submit" :disabled="presenter.vm.isSubmitDisabled">
-      {{ presenter.vm.submitLabel }}
+    <button type="submit" :disabled="!fullName.trim() || presenter.state.isSaving">
+      {{ presenter.state.isSaving ? "Saving…" : "Save Profile" }}
     </button>
   </form>
 </template>
 ```
 
-Note how clean the script section is. Inputs bind straight to VM primitives; buttons bind to VM getters; actions call Presenter methods. The View never parses, formats, or branches on anything but VM state.
+Note how clean the script section is. Local draft input stays inside the component; screen state (`isSaving`, `errorMessage`, Entities) comes from `presenter.state`; actions call Presenter methods.
 
 ## Common mistakes
 
-- **Calling `presenter.getState()` in templates** instead of `presenter.vm.*`. The direct call works but returns a raw, unproxied reference — no reactivity.
+- **Calling `presenter.getState()` in templates** instead of `presenter.state.*`. The direct call returns a raw, unproxied reference — no reactivity.
 - **Passing a presenter instance to the composable** instead of the class token. The composable can only manage lifecycle if it owns construction.
 - **Constructing presenters in components** with `new UserFormPresenter(...)`. Bypasses the container and breaks dependency substitution in tests.
-- **Spreading the VM** (`{ ...presenter.vm }`) — loses prototype getters. Same for `toRefs(presenter.vm)`.
 - **Wrapping the presenter in `ref`/`shallowRef` yourself** instead of using the reactive proxy `usePresenter` already returns. Double-wrapping creates two sources of truth.
 - **Forgetting to install the container at the root.** `useContainer` throws a clear error in this case — but it's an easy mistake in test setups.
 
 ## Testing Views with the composable
 
-For component tests, build a test container with a fake presenter and provide it before mounting. The fake is a real class instance (or the real presenter type with `vi.fn()` methods) whose VM you set directly — see `testing/05-component-vue.md`:
+For Stateful component tests, build a test container with a fake presenter (`Presenter<TState>` with controllable state and `vi.fn()` actions) — see `testing/05-component-vue.md`. Presentation components need no container; pass props (primitives/Entities) directly.
 
 ```typescript
 import { mount } from "@vue/test-utils";
@@ -250,10 +240,9 @@ import { UserFormPresenter } from "@/features/user/presentation/UserFormPresente
 import { FakeUserFormPresenter } from "@/features/user/__tests__/fakes/FakeUserFormPresenter";
 import UserFormView from "@/features/user/presentation/UserFormView.vue";
 
-test("UserFormView renders from the VM", () => {
+test("UserFormView renders error from presenter state", () => {
   const container = new Container();
-  const fakePresenter = new FakeUserFormPresenter(); // real VM, vi.fn() actions
-  fakePresenter.vm.fullName = "Jane Doe";
+  const fakePresenter = new FakeUserFormPresenter({ isSaving: false, errorMessage: "Save failed" });
   container.register(UserFormPresenter, () => fakePresenter, "transient");
 
   const wrapper = mount(UserFormView, {
@@ -263,25 +252,21 @@ test("UserFormView renders from the VM", () => {
     },
   });
 
-  expect(wrapper.find("input").element.value).toBe("Jane Doe");
+  expect(wrapper.text()).toContain("Save failed");
 });
 ```
-
-The fake presenter exposes a controllable `vm` — no Service or Gateway involved.
 
 ## Cross-framework parity
 
 Both adapters expose the same `usePresenter(Token, { configure })` signature. The state model deliberately diverges:
 
-| Concept          | React                                                     | Vue                                                       |
-| ---------------- | --------------------------------------------------------- | --------------------------------------------------------- |
-| Hook             | `usePresenter(Token, { configure })`                      | `usePresenter(Token, { configure })`                      |
-| Returns          | `{ presenter, state }` — state via `useSyncExternalStore` | presenter wrapped in `reactive()` — read `presenter.vm.*` |
-| State updates    | Presenter calls `setState(patch)` (immutable)             | Presenter mutates `this.vm` then `notify()`               |
-| Container access | `useContainer()`                                          | `useContainer()`                                          |
-| Provider         | `<ContainerProvider container={c}>`                       | `provideContainer(c)` / `app.use(containerPlugin(c))`     |
-| Configure        | `{ configure: (p) => ... }`                               | `{ configure: (p) => ... }`                               |
+| Concept          | React                                                     | Vue                                                          |
+| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------ |
+| Hook             | `usePresenter(Token, { configure })`                      | `usePresenter(Token, { configure })`                         |
+| Returns          | `{ presenter, state }` — state via `useSyncExternalStore` | presenter wrapped in `reactive()` — read `presenter.state.*` |
+| State updates    | Presenter calls `setState(patch)` (immutable)             | Presenter calls `setState(patch)` or mutates + `notify()`    |
+| Container access | `useContainer()`                                          | `useContainer()`                                             |
+| Provider         | `<ContainerProvider container={c}>`                       | `provideContainer(c)` / `app.use(containerPlugin(c))`        |
+| Configure        | `{ configure: (p) => ... }`                               | `{ configure: (p) => ... }`                                  |
 
-**Why the divergence:** React's `useSyncExternalStore` requires the snapshot reference to change for re-renders, so React presenters must use immutable `setState`. Vue's reactive proxy makes direct VM mutation idiomatic — a mutation through the proxy triggers updates without any reference change. The base `Presenter` class supports both styles (`setState` + `notify`), so the layer above the adapters is identical.
-
-Code that doesn't touch the framework — Layers 0 through 5 — is identical between projects. Only the View files and the `frameworks/<framework>/` adapter differ.
+**Why the divergence:** React's `useSyncExternalStore` requires the snapshot reference to change for re-renders, so React presenters must use immutable `setState`. Vue's reactive proxy tracks mutations automatically. The base `Presenter` class supports both styles (`setState` + `notify`), so Layers 0 through 4 are identical across frameworks.

@@ -8,27 +8,32 @@ When building Django apps with server-rendered HTML (no JSON APIs, no client-sid
 
 ## Architecture
 
-Django maps clean architecture layers to a Django package structure:
+Keep the same vertical modular layout as the rest of this skill (`modules/<module>/`), mapping server-side MVP pieces inside the owning module:
 
-```
-app/
-├── domain/                # entities.py, exceptions.py — pure Python
-├── application/           # ports.py (abstract repos), use_cases.py — no framework imports
-├── infrastructure/        # django_models.py, repositories.py — ORM + port implementations
-└── interfaces/            # views.py, presenters.py, components/ — wires everything
+```text
+src/<app>/modules/<module>/
+├── models/        # domain entities (pure Python)
+├── dtos/          # input & output DTOs
+├── usecases/      # single-intent orchestration
+├── services/      # core, domain, service-helper
+├── repositories/  # repository interfaces + Django ORM implementations
+├── views/         # Django View coordinators (root + fragment)
+├── presenters/    # domain output → component + view model
+├── components/    # passive templates + CSS/JS + co-located view models
+└── tests/         # co-located module tests
 ```
 
-Dependency direction: `interfaces → application → domain`. Infrastructure implements application ports.
+Dependency direction: `views → usecases → services → models`. Presenters bridge usecase output DTOs to components and view models. Infrastructure (ORM models, repositories) implements module repository interfaces.
 
 ## Key Concepts
 
 | Concept | Reference |
 |---|---|
-| Views (root + fragment) | `layers/views.md` |
-| MVP Pattern (server-side) | `layers/mvp.md` |
-| Presenters | `layers/presenters.md` |
-| ViewModels | `layers/view-models.md` |
-| Components | `layers/components.md` |
+| Views (root + fragment) | `frameworks/django/views.md` |
+| MVP Pattern (server-side) | `frameworks/django/mvp.md` |
+| Presenters | `frameworks/django/presenters.md` |
+| ViewModels | `frameworks/django/view-models.md` |
+| Components | `frameworks/django/components.md` |
 
 ## Full Reference
 

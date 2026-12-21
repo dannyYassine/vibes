@@ -2,7 +2,7 @@
 
 ## Rule
 
-Service providers wire dependencies into the DI container. They are the single place where bindings, singletons, and aliases are registered — never scattered across modules or done inline.
+Service providers wire dependencies into the DI container. They are the single place where bindings, singletons, and aliases are registered — never scattered across modules or done inline. (Examples below use Laravel/PHP syntax; apply the same three tiers in Python `register_<module>(container, settings)` functions or TypeScript `<feature>Module(container)` functions.)
 
 There are three tiers:
 

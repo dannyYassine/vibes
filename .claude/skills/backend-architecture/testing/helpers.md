@@ -6,7 +6,9 @@
 
 A helper is a one-liner wrapper over a third-party SDK. It has no logic of its own, so there is nothing to unit test. The logic lives in the paired [service-helper](../layers/service-helpers.md) and is tested there with the helper mocked.
 
-Testing a helper directly means calling the real SDK — that is an integration test of the vendor, not of your code. Skip it.
+Testing a helper directly means calling the real SDK — that is an integration test of the vendor, not of your code. Skip it in the default unit/integration suite.
+
+**Exception — opt-in contract/smoke probe:** a skipped-by-default test (e.g. marked `live` or `integration_db`) may exercise a real helper against a real sandbox/service to catch SDK upgrades or connection regressions. Keep it out of the default CI run.
 
 ## What to Do Instead
 

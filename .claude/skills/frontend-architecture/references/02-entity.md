@@ -117,7 +117,7 @@ export class User {
 A common confusion. Use these tests to decide where logic belongs:
 
 - **Domain logic (Entity):** "Is this user an admin?" — a fact about the user that's true regardless of who's asking. Lives on the Entity.
-- **UI logic (ViewModel):** "Should the admin badge be visible in the user list?" — depends on UI state. Lives on the ViewModel.
+- **UI logic (Presenter / Component):** "Should the admin badge be visible in the user list?" — depends on UI state or screen context. Lives in the Presenter or Component.
 - **Business logic (Service):** "Can the current user promote this user to admin?" — involves orchestrating multiple entities and policies. Lives on the Service.
 
 `User.isAdmin()` is fine on the Entity. `User.shouldShowAdminBadge()` is not — that's a UI concern. `User.promoteTo(role, byUser)` is not — that's a multi-entity policy.

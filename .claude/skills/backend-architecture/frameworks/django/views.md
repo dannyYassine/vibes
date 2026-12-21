@@ -21,8 +21,8 @@ class CartView(View):
         self.presenter = presenter
 
     def get(self, request):
-        session_key = request.session.session_key                       # 1. parse
-        output = self.get_cart_usecase.execute(session_key)             # 2. call use case
+        dto = GetCartCartDto(session_key=request.session.session_key)   # 1. parse → DTO
+        output = self.get_cart_usecase.execute(dto)                     # 2. call use case
         component = self.presenter.present(output)                      # 3. present
         return component.render_to_response(request=request)            # 4. render
 ```
@@ -79,7 +79,8 @@ class InventoryBadgeView(View):
         self.presenter = presenter
 
     def get(self, request, product_id: int):
-        output = self.get_inventory_usecase.execute(product_id)
+        dto = GetInventoryInventoryDto(product_id=product_id)
+        output = self.get_inventory_usecase.execute(dto)
         component = self.presenter.present(output)
         return component.render_to_response(request=request)
 ```

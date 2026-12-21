@@ -11,14 +11,17 @@ The container is the single registry of all long-lived, injectable classes. Ever
 | Usecases | Registered + injected | Transient by default |
 | Core services | Registered + injected | Singleton |
 | Domain services | Registered + injected | Singleton |
-| Service-helpers | Registered + injected | Singleton; receives its paired [Helper](helpers.md) by constructor |
+| Service-helpers | Registered + injected | Singleton; receives its paired [Helper](helpers.md) (and read-only config) only |
 | Repositories | Registered + injected | Singleton |
 | Factories | Registered + injected | Singleton |
 | Delivery mechanisms | Receives injections | Framework-managed; usecases injected into constructor |
 | Helpers | Registered + injected | Singleton; SDK client/config injected; only its paired service-helper may call it |
 | Models | Not registered | Domain objects; instantiated with `new` or `fromDatabase` |
-| DTOs | Not registered | Plain data; built inline by delivery mechanisms |
+| DTOs (input & output) | Not registered | Plain data; constructed inline |
+| Events | Not registered | Immutable payloads; emitted via injected `EventBus` |
 | **Handlers** | **Never uses DI** | Always `new Handler(plainVars)` — no injection, ever |
+
+Optional server-side HTML MVP objects (`Views`, `Presenters`, `ViewModels`, `Components`) follow `frameworks/django.md`.
 
 ## Lifetimes
 

@@ -2,7 +2,11 @@
 
 ## Rule
 
-Factories centralise the construction of complex model instances. DI-injected. Must not call repositories or contain business logic.
+Factories centralise either:
+1. The construction of complex **model** instances, or
+2. Runtime selection of **service** or **usecase variants** when a request/DTO argument chooses which implementation handles the work.
+
+DI-injected. Must not call repositories or contain business workflow logic.
 
 ## When to Use a Factory
 
@@ -42,6 +46,30 @@ class OrderFactory {
 }
 ```
 
+## Variant Factories (Services & Usecases)
+
+When a generic layer needs a different service or usecase implementation based on a runtime argument (e.g. provider, tenant, format), use a factory behind a shared interface instead of `if/else` branching across callers:
+
+```typescript
+class PaymentServiceFactory {
+  constructor(
+    private readonly stripe: StripePaymentService,
+    private readonly paypal: PaypalPaymentService,
+  ) {}
+
+  forProvider(provider: PaymentProvider): PaymentService {
+    switch (provider) {
+      case 'stripe': return this.stripe;
+      case 'paypal': return this.paypal;
+    }
+  }
+}
+```
+
+- **Usecase-variant factories** may be injected into delivery mechanisms to pick the right usecase for a request argument; the delivery mechanism still builds a DTO and calls `usecase.execute(dto)`.
+- **DI-managed variants only** — inject the concrete variants (or resolve them from the container); do not `new` services/repositories manually inside the factory.
+- **Mapping only** — pick the variant and return it; keep execution and business rules in the chosen service or usecase.
+
 ## Naming
 
 `NounFactory`:
@@ -63,5 +91,6 @@ container.bind(ProductFactory).toSelf().inSingletonScope();
 |---|---|
 | Factory calling a repository to fetch related data | Fetch in the usecase/service first, pass data to factory |
 | Factory containing `if/else` business rules | Move decisions to the usecase; factory only assembles |
-| Factory used as a service (doing operations beyond construction) | Extract the operation into a service |
+| Factory used as a service (doing operations beyond construction/selection) | Extract the operation into a service |
+| Factory constructing services/repositories with `new` | Inject DI-managed variants into the factory |
 | Not using a factory when the same construction appears in 3+ places | Introduce a factory to centralise |

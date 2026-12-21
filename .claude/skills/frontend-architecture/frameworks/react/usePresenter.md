@@ -193,31 +193,20 @@ export function UserDetailView({ userId, currentUser }: Props) {
   }
 
   if (state.status !== "loaded" || !state.user) return null;
-  const vm = state.user;
+  const user = state.user;
 
   return (
     <div className="user-detail">
-      <div className="avatar">
-        {vm.avatarUrl ? <img src={vm.avatarUrl} alt="" /> : <span>{vm.avatarInitials}</span>}
-      </div>
+      <h1>{user.fullName}</h1>
+      <p>{user.email}</p>
+      <span className="badge">{user.role}</span>
 
-      <h1>{vm.displayName}</h1>
-      <p>{vm.email}</p>
-
-      <span className={`badge badge-${vm.roleBadgeColor}`}>{vm.roleLabel}</span>
-      {vm.canShowAdminBadge && <span className="admin-badge">Admin</span>}
-
-      <dl>
-        <dt>Status</dt><dd>{vm.statusLabel}</dd>
-        <dt>Last login</dt><dd>{vm.formattedLastLogin}</dd>
-        <dt>Joined</dt><dd>{vm.formattedJoinedAt}</dd>
-      </dl>
-
-      {vm.canEditRole && (
+      {state.currentUser?.canEditOtherUsers() && state.currentUser.id !== user.id && (
         <label>
           Change role:
           <select
             disabled={state.isSaving}
+            value={user.role}
             onChange={(e) => presenter.changeRole(e.target.value as UserRole)}
           >
             <option value="admin">Administrator</option>
@@ -277,7 +266,7 @@ function renderWithContainer(ui: ReactElement, container: Container) {
 test("UserDetailView renders user", () => {
   const container = new Container();
   const fakePresenter = createFakeUserDetailPresenter({
-    initialState: { status: "loaded", user: fakeViewModel(), /* ... */ },
+    initialState: { status: "loaded", user: targetUser, currentUser, isSaving: false, errorMessage: null },
   });
   container.register(UserDetailPresenter, () => fakePresenter, "transient");
 

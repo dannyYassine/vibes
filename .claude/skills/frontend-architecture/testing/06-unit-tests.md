@@ -7,7 +7,7 @@
 Unit tests are the **secondary** tier of testing in this architecture. Default to service integration tests; reach for a unit test only in these cases:
 
 1. **Bug fix.** A defect surfaced in production or in QA. Write a unit test that fails before the fix and passes after — it documents the bug forever and prevents regressions.
-2. **Tricky pure logic.** Date math, parsing, complex ViewModel formatting — places where the integration test is too coarse to drive the edge cases efficiently.
+2. **Tricky pure logic.** Date math, parsing, formatting helpers — places where the integration test is too coarse to drive the edge cases efficiently.
 3. **Entity invariants.** Constructor validation logic is leaf-level pure code. A direct unit test on the constructor is the right tool.
 
 If you find yourself writing a unit test outside these cases, ask whether the integration test would cover it instead. Usually it will.
@@ -16,7 +16,7 @@ If you find yourself writing a unit test outside these cases, ask whether the in
 
 - **Unit tests are additive, not a replacement.** The integration test for the feature still exists and still must pass. The unit test is a focused regression check.
 - **Live in `__tests__/unit/`.** This makes their secondary status visually obvious to anyone reading the test directory.
-- **Name the file after the layer being tested.** `UserService.test.ts`, `UserViewModel.test.ts`. Don't name them after the bug — names should still describe what's being tested.
+- **Name the file after the layer being tested.** `UserService.test.ts`, `User.test.ts`. Don't name them after the bug — names should still describe what's being tested.
 - **Reference the integration test in a comment when fixing a bug.** Example: `// Regression test for bug #1247 — see user.integration.test.ts > "changeRole > rejects when target deactivated"`.
 
 ## Bug fix workflow
@@ -96,48 +96,6 @@ function buildUser(overrides: Partial<ConstructorParameters<typeof User>[0]>) {
 
 Constructor validation is the canonical case for entity unit tests — it's pure leaf logic and the integration test won't drive every invalid-input case efficiently.
 
-### ViewModel unit test
-
-```typescript
-// src/features/user/__tests__/unit/UserDetailViewModel.test.ts
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { UserDetailViewModel } from "../../presentation/UserDetailViewModel";
-
-describe("UserDetailViewModel.formattedLastLogin", () => {
-  afterEach(() => vi.useRealTimers());
-
-  // Regression test for bug #1893 — relative date formatting
-  // returned "0 days ago" instead of "Today" for same-day logins
-  it("returns 'Today' when last login is the same day", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-05-04T15:00:00Z"));
-
-    const vm = new UserDetailViewModel();
-    vm.lastLoginAt = new Date("2026-05-04T08:00:00Z").getTime();
-
-    expect(vm.formattedLastLogin).toBe("Today");
-  });
-
-  it("returns 'Yesterday' for 1 day ago", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-05-04T15:00:00Z"));
-
-    const vm = new UserDetailViewModel();
-    vm.lastLoginAt = new Date("2026-05-03T08:00:00Z").getTime();
-
-    expect(vm.formattedLastLogin).toBe("Yesterday");
-  });
-
-  it("returns 'Never' when lastLoginAt is null", () => {
-    const vm = new UserDetailViewModel();
-
-    expect(vm.formattedLastLogin).toBe("Never");
-  });
-});
-```
-
-ViewModel formatting tests are well-suited to unit tests because relative date logic has many edge cases that would clutter the integration test. Note the VM holds epoch milliseconds, not a `Date` — the Presenter does that conversion during the copy (see `05-viewmodel.md`).
-
 ### Service mapping unit test
 
 The Service owns the API-model→Entity mapping. Most mapping cases are covered by integration tests, but a truly tricky mapping edge case can justify a focused unit test:
@@ -216,7 +174,7 @@ This kind of test is justified because the integration test can't easily observe
 ## What unit tests should NOT cover
 
 - **Happy paths already covered by integration tests.** Don't unit-test `UserService.getUser` returning a user — the integration test covers it. Adding a unit test here is duplicate coverage with no extra signal.
-- **Trivial getters/setters.** `vm.id` returning `user.id` is too trivial to be worth a test.
+- **Trivial getters/setters.** Trivial pass-through getters are too trivial to be worth a test.
 - **Framework-mocked behavior.** Don't unit-test that `useEffect` calls `onMounted` — that's framework code, not yours.
 
 ## Why this discipline matters

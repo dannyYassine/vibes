@@ -24,7 +24,7 @@ export default defineConfig({
         "src/**/*.d.ts",
       ],
       // No global threshold — coverage is a diagnostic, not a gate.
-      // Service integration tests will naturally cover Service/Entity/ViewModel.
+      // Service integration tests will naturally cover Service/Entity.
       // If a feature shows low coverage, it usually means missing integration tests, not missing unit tests.
     },
   },
@@ -70,7 +70,7 @@ For Vue projects, replace the React Testing Library cleanup with whatever cleanu
 ### Faking time
 
 Use Vitest's fake timers when:
-- Testing date-dependent ViewModel formatting (`formattedLastLogin`)
+- Testing date-dependent formatting helpers (`formatRelativeDate`)
 - Testing dormancy / staleness checks on entities
 
 ```typescript
@@ -120,7 +120,7 @@ Aim for high coverage **as a side effect** of writing the right tests, not as a 
 | Entity | Service integration tests + occasional unit tests |
 | Service | Service integration tests |
 | Presenter | Component tests + occasional unit tests |
-| ViewModel | Service integration tests + occasional unit tests for formatting |
+| Formatter helper | Unit tests for tricky edge cases |
 | View | Component tests |
 
 If a feature has comprehensive integration + component tests and still shows low coverage, that's a signal — usually a code path that the use cases never exercise (dead code) or a state branch the component test forgot.
@@ -143,7 +143,7 @@ src/
 │           │   └── userApiModelFactory.ts
 │           └── unit/                              # Optional, bug fixes
 │               ├── User.test.ts
-│               ├── UserDetailViewModel.test.ts
+│               ├── User.test.ts
 │               └── UserService.test.ts
 └── __tests__/
     ├── setup.ts

@@ -94,5 +94,5 @@ Direct unit tests of the Gateway itself are rare — only for custom serializati
 
 - **Mapping to Entity** — that's the Service's boundary job.
 - **Business rules** (authorization, multi-entity policies) — Service.
-- **Building ViewModels** — Presenter.
+- **Building UI state** — Presenter.
 - **UI state** (loading flags, error messages for display) — Presenter.

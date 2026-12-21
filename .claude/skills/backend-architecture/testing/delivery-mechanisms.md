@@ -43,7 +43,7 @@ See `layers/listeners.md`. Invoke `handle(event)` directly; assert the usecase r
 ```typescript
 describe('UserRegisteredListener', () => {
   test('calls OnboardUserUserUseCase with correct DTO', async () => {
-    const event = new UserRegisteredEvent({ userId: '123', email: 'jane@example.com' });
+    const event = new UserRegisteredEvent('123', 'jane@example.com');
 
     await userRegisteredListener.handle(event);
 
@@ -88,13 +88,13 @@ describe('CreateUserUserCommand', () => {
 
 ## Subscribers
 
-See `layers/subscribers.md`. Emit the event on the bus; assert the handler called its usecase with the correct DTO. Subscribers never dispatch jobs — the usecase does:
+See `layers/subscribers.md`. Emit the event class on the injected bus; assert the handler called its usecase with the correct DTO. Subscribers never dispatch jobs — the usecase does:
 
 ```typescript
 describe('OrderEventsSubscriber', () => {
-  test('calls ProcessPaymentOrderUseCase when order.placed is emitted', async () => {
+  test('calls ProcessPaymentOrderUseCase when OrderPlacedEvent is emitted', async () => {
     subscriber.subscribe();
-    eventBus.emit('order.placed', { orderId: '42', amount: 100 });
+    await eventBus.emit(new OrderPlacedEvent('42', 100));
 
     expect(mockProcessPaymentUseCase.execute).toHaveBeenCalledWith(
       expect.objectContaining({ orderId: '42', amount: 100 })

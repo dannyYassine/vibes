@@ -2,10 +2,10 @@
 
 This skill prescribes a **two-tier testing approach**:
 
-1. **Integration tests at the Service layer** — the primary form of testing. Cover real Service → Entity → ViewModel flows with only the Gateway faked. One test exercises 4 layers.
-2. **Component tests with mocked Presenters** — the only kind of view-level test. Verify rendering and that user actions call the right Presenter methods with the right arguments.
+1. **Integration tests at the Service layer** — the primary form of testing. Cover real Service → Entity flows with only the Gateway faked.
+2. **Component tests** — Stateful components run with mocked Presenters; Presentation components run directly with props (primitives and/or Entities).
 
-Individual unit tests on Entity, ViewModel, or Presenter in isolation are reserved for **bug fixes** — when an integration test fails and a focused regression test would document the bug. They're not the default form of testing.
+Individual unit tests on Entity or Presenter in isolation are reserved for **bug fixes** or tricky pure logic — not the default form of testing.
 
 ## The non-negotiable rule
 
@@ -15,7 +15,7 @@ Mock at the Gateway boundary, not above it. Mocking Service means tests verify m
 
 ## Why integration over unit tests
 
-Most "unit tests" of frontend code test things that are too trivial to be worth testing in isolation. A Service's API-model→Entity mapping has no logic to mock around — testing it through a Service test verifies the same code path with the bonus of catching integration mistakes (wrong Gateway wired into the Service, ViewModel built from the wrong Entity, etc.).
+Most "unit tests" of frontend code test things that are too trivial to be worth testing in isolation. A Service's API-model→Entity mapping has no logic to mock around — testing it through a Service test verifies the same code path with the bonus of catching integration mistakes (wrong Gateway wired into the Service, wrong field coercion, etc.).
 
 The Service owns the API-model→Entity mapping (its private `toUser`/`toUpdatePayload` methods), so the integration test is exactly where mapping bugs surface — snake_case not converted, missing `Date` coercion, nullable fields mishandled.
 
@@ -37,7 +37,6 @@ A service integration test exercises:
 - Service's API-model → Entity mapping (the private `toUser`/`toUpdatePayload` methods)
 - Service's business logic and authorization
 - Entity invariants and domain methods
-- (Optionally) ViewModel projections, when the test asserts on UI-ready output
 
 This means a single integration test for `UserService.changeRole` catches:
 - Wrong field mapping in `UserService.toUser`
@@ -50,7 +49,7 @@ That's the value: each test exercises real code paths, not isolated mocks.
 ## Where unit tests still earn their keep
 
 - **Bug fixes.** When you find a defect, write a focused unit test that fails before the fix and passes after. This documents the bug forever.
-- **Tricky pure logic.** Date math, parsing edge cases, complex ViewModel formatting. Faster feedback than spinning up a full integration test.
+- **Tricky pure logic.** Date math, parsing edge cases, formatting helpers. Faster feedback than spinning up a full integration test.
 - **Entity invariants.** Constructor validation logic is leaf-level — a unit test directly on the entity constructor is the right tool.
 
 In all three cases, the unit test is **additive** to the integration tests, not a replacement for them.
@@ -90,7 +89,7 @@ Read these in order:
 | New use case on existing feature | Add to existing service integration test file |
 | Bug fix in API-model→Entity mapping | Unit test on Service mapping (regression) + integration test still passes |
 | Bug fix in business rule | Add scenario to integration test |
-| Bug fix in date formatting | Unit test on ViewModel |
+| Bug fix in date formatting | Unit test on pure formatter helper |
 | Component renders wrong | Component test with mocked Presenter |
 | Component calls wrong method on click | Component test with mocked Presenter |
 | Visual regression | Out of scope — use Storybook + visual diff tools |

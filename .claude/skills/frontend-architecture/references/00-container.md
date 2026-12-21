@@ -137,7 +137,6 @@ export function bootstrapContainer(): Container {
 | Gateway | singleton | Stateless transport — no reason to recreate |
 | Service | singleton | Stateless orchestration |
 | Presenter | **transient** | Holds per-screen UI state — must be fresh on mount |
-| ViewModel | n/a | Constructed by Presenter, not registered |
 | Entity | n/a | Constructed by Service mapping, not registered |
 
 The key insight: **anything that holds UI state is transient**. Anything that holds shared infrastructure or domain logic is singleton.

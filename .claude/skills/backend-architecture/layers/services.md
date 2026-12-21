@@ -35,12 +35,11 @@ Standard inner service. The default type when no qualifier is needed. Used direc
 ```typescript
 class NotificationService {
   constructor(
-    private readonly emailHandler: EmailHandler,
     private readonly userRepository: UserRepository,
   ) {}
 
   async sendWelcome(user: User): Promise<void> {
-    const handler = new SendWelcomeEmailHandler(user.email, user.name);
+    const handler = new UserSendWelcomeEmailHandler(user.email, user.name);
     await handler.execute();
   }
 }
@@ -48,21 +47,26 @@ class NotificationService {
 
 ### 3. Service-Helper
 
-See `layers/service-helpers.md`. One-to-one pair with a Helper class. Applies business logic to the helper's raw output. **The only class that may call its paired Helper.**
+See `layers/service-helpers.md`. One-to-one pair with a Helper class. Applies policy/logic to the helper's raw output. **The only class that may call its paired Helper — and it may call nothing else (no other services, repositories, factories, or handlers).**
 
-## All Services: Allowed Calls
+## Core & Domain Services: Allowed Calls
 
 - Other services (any sub-type)
-- Repositories
+- Repositories (own module)
 - Factories
-- Handlers (via `new Handler(plainVars)`)
+- Handlers (constructed inline via `new Handler(plainVars)` — never injected)
 - Models (construction and domain methods)
+
+## Service-Helpers: Allowed Calls
+
+- Their paired helper only (plus pure data/model construction)
 
 ## All Services: Forbidden Calls
 
 - Usecases
-- Delivery-layer concerns (HTTP, CLI, event emission)
-- Helpers — except service-helpers calling their own paired helper
+- Delivery-layer concerns (HTTP, CLI)
+- Helpers — except a service-helper calling its own paired helper
+- Event/job dispatch from service-helpers (dispatch from core/domain services or usecases only)
 
 ## DI Registration
 

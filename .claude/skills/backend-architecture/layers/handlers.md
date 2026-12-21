@@ -71,10 +71,10 @@ class UserController {
 - Usecases
 - Core services
 - Domain services
-- Service-helpers
 
 ## May NOT Be Called From
 
+- Service-helpers (wrap their paired helper only)
 - Controllers
 - Commands
 - Jobs

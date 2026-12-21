@@ -14,8 +14,8 @@ The Presenter is **mocked**. Real Services and Gateways are NOT involved. Behavi
 |-------|--------------------|
 | Service / Gateway | Not involved |
 | Presenter | **Mocked** (fake instance with controllable state) |
-| ViewModel | **Real** (a real VM instance with primitives copied in the test helper) |
-| View | **Real** |
+| Entity | **Real** (constructed directly inside test state) |
+| Component (View) | **Real** |
 
 ## Strict rules
 
@@ -107,7 +107,6 @@ import { createFakePresenter, type FakePresenter } from "@/__tests__/shared/crea
 import { UserDetailPresenter, type UserDetailState } from "../presentation/UserDetailPresenter";
 import { UserDetailView } from "../presentation/UserDetailView";
 import { User } from "../domain/User";
-import { UserDetailViewModel } from "../presentation/UserDetailViewModel";
 
 const currentUser = new User({
   id: "admin-1",
@@ -135,22 +134,6 @@ const targetUser = new User({
   lastLoginAt: new Date("2026-05-04"),
 });
 
-/**
- * VMs hold copied primitives — never entities. The test mirrors what the
- * real Presenter's load(user) writes into the VM (actor-derived flags included).
- */
-function makeDetailVM(user: User, actor: User): UserDetailViewModel {
-  const vm = new UserDetailViewModel();
-  vm.id = user.id;
-  vm.displayName = user.fullName;
-  vm.email = user.email;
-  vm.roleLabel = user.role === "admin" ? "Administrator" : "Team member";
-  vm.lastLoginAt = user.lastLoginAt ? user.lastLoginAt.getTime() : null;
-  vm.canEditRole = actor.canEditOtherUsers() && actor.id !== user.id;
-  vm.statusText = user.isActive ? "Active" : "Deactivated";
-  return vm;
-}
-
 type PresenterMethods = {
   configure: UserDetailPresenter["configure"];
   changeRole: UserDetailPresenter["changeRole"];
@@ -173,6 +156,7 @@ describe("UserDetailView", () => {
       {
         status: "idle",
         user: null,
+        currentUser: null,
         errorMessage: null,
         isSaving: false,
       },
@@ -210,7 +194,8 @@ describe("UserDetailView", () => {
   it("renders the user detail when loaded", () => {
     presenter.setStateForTest({
       status: "loaded",
-      user: makeDetailVM(targetUser, currentUser),
+      user: targetUser,
+      currentUser,
       errorMessage: null,
       isSaving: false,
     });
@@ -221,13 +206,14 @@ describe("UserDetailView", () => {
 
     expect(screen.getByRole("heading", { name: "Jane Doe" })).toBeInTheDocument();
     expect(screen.getByText("jane@example.com")).toBeInTheDocument();
-    expect(screen.getByText("Team member")).toBeInTheDocument(); // role label from VM
+    expect(screen.getByText("member")).toBeInTheDocument();
   });
 
   it("calls changeRole on the presenter when the role select changes", () => {
     presenter.setStateForTest({
       status: "loaded",
-      user: makeDetailVM(targetUser, currentUser),
+      user: targetUser,
+      currentUser,
       errorMessage: null,
       isSaving: false,
     });
@@ -276,8 +262,7 @@ Together, service integration tests + component tests with mocked Presenters cov
 - All business logic (integration)
 - All authorization rules (integration)
 - All entity invariants (integration)
-- All ViewModel formatting (integration; or a focused unit test for tricky formatting)
-- All View rendering branches (component)
-- All View → Presenter event wiring (component)
+- All Stateful component rendering branches & Presenter event wiring (component)
+- Presentation components tested directly with props/Entities (no container needed)
 
 Notably uncovered: **Presenter logic itself** (state transitions in response to method calls). That's intentional. Presenter logic is mostly "set loading, await service, set loaded or error" — mechanically uniform across features. Bugs in this code path show up as failing component tests (wrong state shape rendered) or failing integration tests (wrong service call). When a bug *does* require a focused Presenter test, write one — see `06-unit-tests.md`.

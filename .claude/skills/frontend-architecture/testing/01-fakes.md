@@ -8,7 +8,7 @@ A **fake Gateway** is an in-memory implementation of the Gateway that satisfies 
 
 The fake implements `IUserGateway` — the interface defined in `data/UserGateway.ts`. That interface exists precisely for this: it's the substitution seam. The Service depends on the interface; tests bind the fake to it.
 
-Fakes are the only thing tests ever substitute. Services, Entities, ViewModels, and Presenters always run as the real code in integration tests.
+Fakes are the only thing tests ever substitute. Services, Entities, and Presenters always run as the real code in integration tests.
 
 ## Strict rules
 
