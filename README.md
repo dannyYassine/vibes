@@ -92,15 +92,19 @@ A four-voice browser groovebox built with React, TypeScript, and the Web Audio A
   <tr>
     <td>
       <img src="groovebox/assets/kimi.png" alt="PARALLAX GB/04 Groovebox built with Kimi K3.1 Pro" width="320"><br>
-      <sub>Built with <strong>Kimi K3.1 Pro</strong></sub>
+      <sub>Built with <strong>Kimi K3.1 Pro</strong> · React 19 + Vite 7 · $6.00</sub>
     </td>
     <td>
       <img src="groovebox/assets/deepseek.png" alt="VOLTAGE GB-04 Groovebox built with DeepSeek 4.1 Flash 1017" width="320"><br>
-      <sub>Built with <strong>DeepSeek 4.1 Flash 1017</strong></sub>
+      <sub>Built with <strong>DeepSeek 4.1 Flash 1017</strong> · Vanilla TypeScript + Vite 6 · $0.30</sub>
     </td>
     <td>
       <img src="groovebox/assets/gemini-helium.png" alt="HELIUM-04 Groovebox built with Gemini Helium" width="320"><br>
-      <sub>Built with <strong>Gemini Helium</strong></sub>
+      <sub>Built with <strong>Gemini Helium</strong> · React 19 + Vite 8 · $0.98</sub>
+    </td>
+    <td>
+      <img src="groovebox/assets/deepseek-1214.png" alt="AURELIA GX-4 Groovebox built with DeepSeek 4.1 Flash 1214" width="320"><br>
+      <sub>Built with <strong>DeepSeek 4.1 Flash 1214</strong> · Vanilla TypeScript + Vite 6 · $0.17</sub>
     </td>
   </tr>
 </table>
